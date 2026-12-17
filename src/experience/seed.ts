@@ -8,10 +8,10 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderExperience } from "./render-experience.ts";
-import { ROLE_DATA_FILES } from "../character/role-paths.ts";
+import { CHARACTER_DATA_FILES } from "../character/character-paths.ts";
 
 export function seedExperienceDocument(characterDirectory: string, systemPrompt: string): void {
-  const filePath = join(characterDirectory, ROLE_DATA_FILES.experience);
+  const filePath = join(characterDirectory, CHARACTER_DATA_FILES.experience);
   if (existsSync(filePath)) return;
   mkdirSync(characterDirectory, { recursive: true });
   const markdown = renderExperience({

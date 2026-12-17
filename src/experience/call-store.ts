@@ -7,7 +7,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { ROLE_RUNTIME_FILES, roleRuntimePathOf } from "../character/role-paths.ts";
+import { CHARACTER_RUNTIME_FILES, characterRuntimePathOf } from "../character/character-paths.ts";
 
 export interface CallEvent {
   id: string;
@@ -16,7 +16,7 @@ export interface CallEvent {
   at: string;
   kind: "chat" | "tool" | "instinct";
   /** 调用轨道：角色主意识（缺省兼容老数据）或直觉层能力服务。 */
-  lane?: "role" | "instinct";
+  lane?: "character" | "instinct";
   /** 直觉层的能力名，例如 address-gate / pointer-grounding / step-done。 */
   capability?: string;
   /** 这次调用的业务目的，用于用量分层与审计。 */
@@ -57,7 +57,7 @@ export interface CallEvent {
 }
 
 export function callEventsPath(characterDirectory: string): string {
-  return roleRuntimePathOf(characterDirectory, ROLE_RUNTIME_FILES.calls);
+  return characterRuntimePathOf(characterDirectory, CHARACTER_RUNTIME_FILES.calls);
 }
 
 export function appendCallEvent(characterDirectory: string, event: CallEvent): void {

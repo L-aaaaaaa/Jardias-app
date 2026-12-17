@@ -6,15 +6,15 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { writeFileAtomically } from "../common/atomic-write.ts";
-import { ROLE_RUNTIME_FILES, roleRuntimePathOf } from "../character/role-paths.ts";
+import { CHARACTER_RUNTIME_FILES, characterRuntimePathOf } from "../character/character-paths.ts";
 import type { RuntimeOverride } from "../data-shape/runtime.ts";
 
 export type { RuntimeOverride } from "../data-shape/runtime.ts";
 
-const FILE_NAME = ROLE_RUNTIME_FILES.runtime;
+const FILE_NAME = CHARACTER_RUNTIME_FILES.runtime;
 
 export function readRuntimeOverride(characterDirectory: string): RuntimeOverride {
-  const path = roleRuntimePathOf(characterDirectory, FILE_NAME);
+  const path = characterRuntimePathOf(characterDirectory, FILE_NAME);
   if (!existsSync(path)) return {};
   try {
     const parsed = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
@@ -48,6 +48,6 @@ export function writeRuntimeOverride(characterDirectory: string, patch: RuntimeO
     ...(merged.reasoningEffort ? { reasoning_effort: merged.reasoningEffort } : {}),
     ...(merged.thinkingEnabled !== undefined ? { thinking_enabled: merged.thinkingEnabled } : {}),
   };
-  writeFileAtomically(roleRuntimePathOf(characterDirectory, FILE_NAME), `${JSON.stringify(wire, null, 2)}\n`);
+  writeFileAtomically(characterRuntimePathOf(characterDirectory, FILE_NAME), `${JSON.stringify(wire, null, 2)}\n`);
   return merged;
 }

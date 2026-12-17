@@ -4,7 +4,7 @@
  * 宿主只需要：
  *   import { createInstinctService } from "./instinct/index.ts";
  *   const instinct = createInstinctService({ ledger: (event) => appendCallEvent(...) });
- *   const result = await instinct.call({ capability: "address-gate", role, turnId, input });
+ *   const result = await instinct.call({ capability: "address-gate", character, turnId, input });
  */
 
 export { BUILTIN_CAPABILITIES, createCapabilityRegistry } from "./capabilities.ts";

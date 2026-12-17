@@ -39,11 +39,11 @@ import { recallMemory } from "../experience/recall.ts";
 import { appendMsg1, composeMsg1, renderExperience, renderMsg1Header } from "../experience/render-experience.ts";
 import { canAppend, clearMsg1Prefix, readMsg1Prefix, watermarkOf, writeMsg1Prefix, type Msg1Snapshot } from "../experience/msg1-prefix.ts";
 import { readState, renderStateText, writeState } from "../experience/state-store.ts";
-import type { CharacterState, RoleHint, RuntimeHint } from "../experience/state-store.ts";
+import type { CharacterState, CharacterHint, RuntimeHint } from "../experience/state-store.ts";
 import { createTurnJournal } from "../experience/turn-journal.ts";
 import { addUsage, estimateIcp, estimateTurnUsage, readUsage } from "../experience/usage-store.ts";
 import { appendEdit, readEdits } from "../experience/halt-and-edits.ts";
-import { ROLE_DATA_FILES } from "../character/role-paths.ts";
+import { CHARACTER_DATA_FILES } from "../character/character-paths.ts";
 import { extractSystemPrompt } from "../experience/system-prompt.ts";
 import { buildUserMediaParts, renderUserTurn } from "../experience/user-turn.ts";
 import { replaceIdentitySection } from "../character/system-prompt.ts";
@@ -173,7 +173,7 @@ export interface ExperienceServiceOptions {
   /** 当前运行时参数；写进块 3「运行时」，避免配置变化打掉块 0 缓存。 */
   runtimeFor?: () => RuntimeHint;
   /** 当前可协作角色；写进块 3「角色列表」，避免角色变化打掉块 0 缓存。 */
-  rolesFor?: () => RoleHint[];
+  charactersFor?: () => CharacterHint[];
   /** 块 0 的来源；归档后重渲染要用它保持系统提示词不变。 */
   systemPrompt?: string;
   /** 身份正文改动时写回 config.json。 */
@@ -210,9 +210,9 @@ export function createExperienceService(options: ExperienceServiceOptions): Expe
   let memoryActionsThisTurn = 0;
   const { policy, ipu, clock } = options;
   const characterDirectory = options.characterDirectory;
-  const historyStore: HistoryStore = createHistoryStore(join(characterDirectory, ROLE_DATA_FILES.history));
-  const experienceStore: ExperienceStore = createExperienceStore(join(characterDirectory, ROLE_DATA_FILES.experience));
-  const summariesDirectory = join(characterDirectory, ROLE_DATA_FILES.summaries);
+  const historyStore: HistoryStore = createHistoryStore(join(characterDirectory, CHARACTER_DATA_FILES.history));
+  const experienceStore: ExperienceStore = createExperienceStore(join(characterDirectory, CHARACTER_DATA_FILES.experience));
+  const summariesDirectory = join(characterDirectory, CHARACTER_DATA_FILES.summaries);
   const layerStore = createLayerStore({ directory: summariesDirectory, pyramid: "history" });
   const pyramid = createPyramid({ layerStore, ipu, policy, clock });
   const topicService = createTopicService({
@@ -232,7 +232,7 @@ export function createExperienceService(options: ExperienceServiceOptions): Expe
     // 状态块以磁盘上的 state.json 为准：工具或定时器随时可能改它。
     const stateText = request.state !== undefined
       ? request.state
-      : renderStateText(readState(characterDirectory), undefined, options.runtimeFor?.(), options.rolesFor?.());
+      : renderStateText(readState(characterDirectory), undefined, options.runtimeFor?.(), options.charactersFor?.());
     return renderExperience(controller.buildDocument({
       ...request,
       state: stateText,
@@ -379,7 +379,7 @@ export function createExperienceService(options: ExperienceServiceOptions): Expe
         // 块 1 走 append-only：上一轮前缀能续接就续接，否则全量重建（并标记）。
         const baseDocumentRaw = controller.buildDocument({
           ...documentRequest,
-          state: renderStateText(previousState, undefined, options.runtimeFor?.(), options.rolesFor?.()),
+          state: renderStateText(previousState, undefined, options.runtimeFor?.(), options.charactersFor?.()),
         });
         const summaryEntries = [...baseDocumentRaw.timeline, ...baseDocumentRaw.topics, ...baseDocumentRaw.documents];
         const msg1Watermark = watermarkOf(summaryEntries, baseDocumentRaw.recent, includeReasoning);
@@ -413,7 +413,7 @@ export function createExperienceService(options: ExperienceServiceOptions): Expe
               ? { percent: estimatedTokens / options.contextLimit }
               : {}),
             estimated: true,
-          }, options.runtimeFor?.(), options.rolesFor?.()),
+          }, options.runtimeFor?.(), options.charactersFor?.()),
         });
         // 上下文只从这一帧来：五块 + 文档里的 transient；没有第二条拼装路径。
         // 有生成器（原生工具调用）时常驻工具定义走 tools 字段；否则只能留在文首正文里。

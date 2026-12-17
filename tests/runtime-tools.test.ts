@@ -13,7 +13,7 @@ import type { IPUToolRequest } from "../src/ipu/ipu.ts";
 import { createCharacterHost } from "../src/server/host.ts";
 import { createLooseFrame } from "../src/experience/context-frame.ts";
 import { runToolLoop } from "../src/weaver/tool-loop.ts";
-import { roleRuntimePathOf } from "../src/character/role-paths.ts";
+import { characterRuntimePathOf } from "../src/character/character-paths.ts";
 
 const config: IPUConfigFile = {
   version: 1,
@@ -66,7 +66,7 @@ test("运行时：update_runtime 换智能基元，下一轮用新模型", async
   assert.equal(outcome.ok, true);
   assert.match(outcome.text, /^\[OK\] runtime updated: IPU=v4-pro/);
 
-  const overridePath = roleRuntimePathOf(join(root, "运行测试"), "runtime.json");
+  const overridePath = characterRuntimePathOf(join(root, "运行测试"), "runtime.json");
   assert.ok(existsSync(overridePath), "runtime.json 应该落盘");
   assert.equal(JSON.parse(readFileSync(overridePath, "utf8")).ipu, "v4-pro");
 

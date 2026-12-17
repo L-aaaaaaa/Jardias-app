@@ -18,7 +18,7 @@
     "test:usage": "node --test plugins/builtin-dsh/usage/tools/cache-attribution.test.mjs plugins/builtin-dsh/usage/tools/usage-pricing.test.mjs",
     "test:preflight": "node --test plugins/builtin-dsh/preflight/check.test.ts",
     "typecheck": "tsc --noEmit",
-    "migrate:role-runtime": "node scripts/migrate-role-runtime.ts",
+    "migrate:character-runtime": "node scripts/migrate-character-runtime.ts",
     "test:watch": "node --test --test-concurrency=1 --watch \"tests/**/*.test.*\"",
     "build:markdown": "esbuild src/server/static/markdown-source.js --bundle --format=iife --platform=browser --outfile=src/server/static/markdown.js",
     "start": "node src/main.ts",

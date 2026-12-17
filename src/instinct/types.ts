@@ -4,7 +4,7 @@
  * 边界（实现与文档都必须守住）：
  *   - 只做单步、有界的判断；不做自由聊天，不审批动作，不直接执行动作；
  *   - 不携带角色的经验文档 / 历史，输入只有该能力声明的小对象，输出经严格校验；
- *   - 归属只有角色（role）与回合（turnId）；
+ *   - 归属只有角色（character）与回合（turnId）；
  *   - 每次实际尝试都产出一条 CallEvent 兼容的台账事件，由宿主注入的 sink 落盘。
  */
 
@@ -102,7 +102,7 @@ export type InstinctOutput = InstinctOutputMap[InstinctCapabilityName];
 
 export interface InstinctRequestBase {
   /** 角色持久单位；必填，不允许空串。 */
-  role: string;
+  character: string;
   /** 一轮工作的归属；必填，不允许空串。 */
   turnId: string;
   /** 台账里的业务目的；默认 `instinct:<capability>`。 */
@@ -138,7 +138,7 @@ export type InstinctFailureCode =
 export interface InstinctSuccess<C extends InstinctCapabilityName = InstinctCapabilityName> {
   ok: true;
   capability: C;
-  role: string;
+  character: string;
   turnId: string;
   purpose: string;
   provider: string;
@@ -153,7 +153,7 @@ export interface InstinctSuccess<C extends InstinctCapabilityName = InstinctCapa
 export interface InstinctFailure {
   ok: false;
   capability: string;
-  role: string;
+  character: string;
   turnId: string;
   code: InstinctFailureCode;
   reason: string;
@@ -186,7 +186,7 @@ export interface InstinctCapabilityDefinition {
   validateInput(input: unknown): InstinctValidation<unknown>;
   validateOutput(output: unknown, input: unknown): InstinctValidation<unknown>;
   outputSchema(input: unknown): Record<string, unknown>;
-  instructions(context: { role: string; input: unknown }): string;
+  instructions(context: { character: string; input: unknown }): string;
 }
 
 // ---------------------------------------------------------------------------
@@ -204,7 +204,7 @@ export interface InstinctTokenUsage {
 
 export interface InstinctProviderRequest {
   capability: InstinctCapabilityName;
-  role: string;
+  character: string;
   input: unknown;
   purpose: string;
   /** 直接可用的系统指令；不含角色经验文档与历史。 */

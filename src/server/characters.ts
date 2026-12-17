@@ -8,7 +8,7 @@ import type { HistoryMessage } from "../data-shape/message.ts";
 import { parseStoredMessages } from "../experience/history-store.ts";
 import { extractSystemPrompt } from "../experience/system-prompt.ts";
 import { readCharacterConfig } from "../character/config-store.ts";
-import { ROLE_DATA_FILES, ROLE_RUNTIME_FILES, roleRuntimePathOf } from "../character/role-paths.ts";
+import { CHARACTER_DATA_FILES, CHARACTER_RUNTIME_FILES, characterRuntimePathOf } from "../character/character-paths.ts";
 
 export interface CharacterSummary {
   name: string;
@@ -22,7 +22,7 @@ export interface CharacterSummary {
 }
 
 function readRuntimeIPU(directory: string): string | undefined {
-  const filePath = roleRuntimePathOf(directory, ROLE_RUNTIME_FILES.runtime);
+  const filePath = characterRuntimePathOf(directory, CHARACTER_RUNTIME_FILES.runtime);
   if (!existsSync(filePath)) return undefined;
   try {
     const parsed = JSON.parse(readFileSync(filePath, "utf8")) as { ipu?: unknown };
@@ -130,9 +130,9 @@ export function createCharacterReader(rootDirectory: string): CharacterReader {
           const ipu = readRuntimeIPU(directory);
           return {
             name: entry.name,
-            hasExperience: existsSync(join(directory, ROLE_DATA_FILES.experience)),
-            hasHistory: existsSync(join(directory, ROLE_DATA_FILES.history)),
-            updatedAt: latestModified(directory, [ROLE_DATA_FILES.experience, ROLE_DATA_FILES.history]),
+            hasExperience: existsSync(join(directory, CHARACTER_DATA_FILES.experience)),
+            hasHistory: existsSync(join(directory, CHARACTER_DATA_FILES.history)),
+            updatedAt: latestModified(directory, [CHARACTER_DATA_FILES.experience, CHARACTER_DATA_FILES.history]),
             ...(config?.identity.title ? { title: config.identity.title } : {}),
             ...(ipu ? { ipu } : {}),
           };
@@ -141,20 +141,20 @@ export function createCharacterReader(rootDirectory: string): CharacterReader {
     },
     experience(name) {
       const directory = directoryOf(name);
-      const filePath = join(directory, ROLE_DATA_FILES.experience);
+      const filePath = join(directory, CHARACTER_DATA_FILES.experience);
       if (!existsSync(filePath)) throw new Error(`角色 ${name} 还没有经验文档`);
       const markdown = readFileSync(filePath, "utf8");
       return { markdown, stats: summarizeHistoryBlock(markdown) };
     },
     history(name) {
       const directory = directoryOf(name);
-      const filePath = join(directory, ROLE_DATA_FILES.history);
+      const filePath = join(directory, CHARACTER_DATA_FILES.history);
       if (!existsSync(filePath)) return [];
       return parseStoredMessages(readFileSync(filePath, "utf8"));
     },
     systemPrompt(name) {
       const directory = directoryOf(name);
-      const filePath = join(directory, ROLE_DATA_FILES.experience);
+      const filePath = join(directory, CHARACTER_DATA_FILES.experience);
       if (!existsSync(filePath)) return fallbackSystemPrompt(name);
       const extracted = extractSystemPrompt(readFileSync(filePath, "utf8"));
       return extracted.length > 0 ? extracted : fallbackSystemPrompt(name);

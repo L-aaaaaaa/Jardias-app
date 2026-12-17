@@ -169,7 +169,7 @@ window.__ModuleLoader__.load({
 
   /** 调用层：没有 lane 的旧事件按主意识处理；kind="instinct" 也算直觉层。 */
   function laneOfCall(call) {
-    return call && (call.lane === "instinct" || call.kind === "instinct") ? "instinct" : "role";
+    return call && (call.lane === "instinct" || call.kind === "instinct") ? "instinct" : "character";
   }
 
   function filterCallsByLane(list, lane) {
@@ -270,8 +270,8 @@ window.__ModuleLoader__.load({
       let contextLimit = null;
       // 聚合视图（今天 / 本项目）要跨会话取数，DSH 才有；佳递叶思按角色取。
       let scope = "session";
-      // 调用层：主意识（role）/ 直觉层（instinct）/ 全部，默认主意识。
-      let laneView = "role";
+      // 调用层：主意识（character）/ 直觉层（instinct）/ 全部，默认主意识。
+      let laneView = "character";
       let scopeMeta = { sessions: [], truncated: false };
       // 峰谷元数据（来自 /jardias-usage/pricing）；拿不到时 available=false，
       // 仍用默认北京时间窗口判 costWindow，但不画背景带。
@@ -347,8 +347,8 @@ window.__ModuleLoader__.load({
           const reasoning = Math.max(0, Number(row.reasoning ?? 0));
           const answer = Math.max(0, Number(row.output ?? 0) - reasoning);
           const total = context + reasoning + answer;
-          const lane = row.lane === "instinct" || row.kind === "instinct" ? "instinct" : "role";
-          const toolRound = lane === "role" && Number(row.step ?? 1) > 1;
+          const lane = row.lane === "instinct" || row.kind === "instinct" ? "instinct" : "character";
+          const toolRound = lane === "character" && Number(row.step ?? 1) > 1;
           const at = Number(row.time ?? 0);
           // DSH 服务端通常自带 costWindow；万一没有，按模型自身的峰谷模式补算。
           const costWindow = resolveCostWindowOf(row, at, pricing);
@@ -469,7 +469,7 @@ window.__ModuleLoader__.load({
         const context = Number(event.inputTokens ?? 0);
         const cached = Math.min(context, Number(event.cachedInputTokens ?? 0));
         // 没有 lane 的旧事件按主意识处理；kind="instinct" 同样是直觉层。
-        const lane = event.lane === "instinct" || event.kind === "instinct" ? "instinct" : "role";
+        const lane = event.lane === "instinct" || event.kind === "instinct" ? "instinct" : "character";
         const kind = lane === "instinct" ? "instinct" : event.kind === "tool" ? "tool" : "chat";
         // 佳递叶思的 calls 事件可能没带 costWindow：按模型峰谷模式与调用时刻补算。
         const costWindow = resolveCostWindowOf(event, event.at ?? event.time, pricing);
@@ -563,7 +563,7 @@ window.__ModuleLoader__.load({
               const legacy = contexts[index];
               const row = mapCallRow(event, index, turn, legacy);
               // 直觉层没有请求摘要，不参与缓存归因，也不挂缓存标签。
-              row.cacheTag = row.lane === "role" ? tagById.get(String(event.id ?? "")) ?? null : null;
+              row.cacheTag = row.lane === "character" ? tagById.get(String(event.id ?? "")) ?? null : null;
               return row;
             });
           }
@@ -628,7 +628,7 @@ window.__ModuleLoader__.load({
           const call = {
             index: list.length + 1,
             turn,
-            lane: "role",
+            lane: "character",
             kind: toolRound ? "tool" : "chat",
             toolRound,
             delta: delta !== null,
@@ -1480,7 +1480,7 @@ window.__ModuleLoader__.load({
         }
         if (!SCOPE_TEXT[scope]) scope = scopeValues[0];
         const savedLane = readStorage(`${STORAGE_PREFIX}:lane`);
-        laneView = !isDsh && (savedLane === "instinct" || savedLane === "all") ? savedLane : "role";
+        laneView = !isDsh && (savedLane === "instinct" || savedLane === "all") ? savedLane : "character";
         container.textContent = "";
         const body = document.createElement("div");
         body.className = "usage-body";
@@ -1517,7 +1517,7 @@ window.__ModuleLoader__.load({
           laneBox.className = "usage-lanes";
           laneBox.title = "调用层：主意识（正式对话 / 工具续调）、直觉层（后台直觉调用）、全部";
           for (const [value, label, hint] of [
-            ["role", "主意识", "只看主意识层的模型调用（默认）"],
+            ["character", "主意识", "只看主意识层的模型调用（默认）"],
             ["instinct", "直觉层", "只看直觉层的模型调用；没有缓存归因"],
             ["all", "全部", "主意识 + 直觉层全部调用"],
           ]) {
@@ -1610,7 +1610,7 @@ window.__ModuleLoader__.load({
             ? "当前范围没有调用。"
             : laneView === "instinct"
               ? "当前范围没有直觉层调用。"
-              : laneView === "role" ? "当前范围没有主意识调用。" : "当前范围没有调用。";
+              : laneView === "character" ? "当前范围没有主意识调用。" : "当前范围没有调用。";
           body.append(empty);
           return;
         }
@@ -2501,7 +2501,7 @@ window.__ModuleLoader__.load({
           if (contextLimit && call.context > 0) {
             row("窗口占用", `${Math.min(100, (call.context / contextLimit) * 100).toFixed(1)}%（${formatNumber(contextLimit)}）`);
           }
-          if (laneView !== "role" || call.lane === "instinct") {
+          if (laneView !== "character" || call.lane === "instinct") {
             row("层", call.lane === "instinct" ? "直觉层" : "主意识");
           }
           if (call.capability) row("能力", call.capability);

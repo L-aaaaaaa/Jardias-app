@@ -9,7 +9,7 @@ import type { IPU } from "../src/ipu/ipu.ts";
 import { createCharacterHost } from "../src/server/host.ts";
 
 test("三源排队：用户消息、时策、角色消息同时到达同一角色时按入队顺序处理", async () => {
-  const root = mkdtempSync(join(tmpdir(), "jardias3-role-queue-"));
+  const root = mkdtempSync(join(tmpdir(), "jardias3-character-queue-"));
   const clock = createSteppingClock("2026-12-17 21:00:00");
   const ipu: IPU = {
     async complete() {
@@ -45,15 +45,15 @@ test("三源排队：用户消息、时策、角色消息同时到达同一角�
   await new Promise((resolve) => setTimeout(resolve, 10));
   const tick = host.scheduler.tick(clock.now());
   await new Promise((resolve) => setTimeout(resolve, 10));
-  const role = host.tools.invoke("甲", "send_to_character", {
+  const character = host.tools.invoke("甲", "send_to_character", {
     target: "乙",
     message: "角色消息",
   });
 
-  const [userResult, fired, roleResult] = await Promise.all([user, tick, role]);
+  const [userResult, fired, characterResult] = await Promise.all([user, tick, character]);
   assert.equal(userResult.ok, true);
   assert.equal(fired.length, 1);
-  assert.equal(roleResult.ok, true);
+  assert.equal(characterResult.ok, true);
 
   const userTexts = host.reader.history("乙")
     .filter((message) => message.role === "user")
@@ -108,7 +108,7 @@ test("A 忙碌时 B 的消息排队，A 的当前回合结束后再处理", asyn
 });
 
 function createQueueHost() {
-  const root = mkdtempSync(join(tmpdir(), "jardias3-role-queue-"));
+  const root = mkdtempSync(join(tmpdir(), "jardias3-character-queue-"));
   const ipu: IPU = {
     async complete() {
       return "收到";

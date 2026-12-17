@@ -7,7 +7,7 @@ import { createApplication } from "../src/app.ts";
 import { createSteppingClock } from "../src/common/clock.ts";
 import type { PyramidPolicy } from "../src/data-shape/config.ts";
 import { appendCallEvent } from "../src/experience/call-store.ts";
-import { roleRuntimePathOf } from "../src/character/role-paths.ts";
+import { characterRuntimePathOf } from "../src/character/character-paths.ts";
 import {
   createFakeInstinctProvider,
   createInstinctService,
@@ -67,7 +67,7 @@ test("直觉层接口：POST /api/instinct/decide 产出决定并写入 instinct
     assert.equal(payload.ok, true);
     assert.equal(payload.value, true);
 
-    const lines = readFileSync(roleRuntimePathOf(join(fixture.root, CHARACTER), "calls.jsonl"), "utf8")
+    const lines = readFileSync(characterRuntimePathOf(join(fixture.root, CHARACTER), "calls.jsonl"), "utf8")
       .trim()
       .split(/\r?\n/)
       .map((line) => JSON.parse(line) as Record<string, unknown>);

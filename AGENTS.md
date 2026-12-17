@@ -28,21 +28,21 @@ interface and update the renderer through the mature libraries.
 
 ## Product terminology
 
-In Jardias, the durable unit is a **role/character** and the unit of work is a
+In Jardias, the durable unit is a **character** and the unit of work is a
 **turn**. The model context has one entry point: the **experience document**.
 Do not introduce DSH's `session` as a product object, API field, or document
-term. If DSH event logs or recovery are reused, keep them behind the role-turn
-log boundary and expose roles and turns outward.
+term. If DSH event logs or recovery are reused, keep them behind the character-turn
+log boundary and expose characters and turns outward.
 
-## Role data boundary
+## Character data boundary
 
-- `character_data/<role>/` is the portable role body: `config.json`,
+- `character_data/<character>/` is the portable character body: `config.json`,
   `history.json`, `experience.md`, `summaries/`, `topics/` and `tasks.json`.
 - Host state, usage, caches, call records, debugging snapshots and history
-  backups live under `runtime/<character root name>/<role>/`. They are not
-  part of the role and must not be written back into the role directory.
-- Use `src/character/role-paths.ts` (`ROLE_DATA_FILES`, `ROLE_RUNTIME_FILES`,
-  `roleRuntime*`) instead of spelling relative paths again.
-- Legacy host files found inside role directories are moved by
-  `migrateRoleRuntimeData` on startup; the migration never moves role
+  backups live under `runtime/<character root name>/<character>/`. They are not
+  part of the character and must not be written back into the character directory.
+- Use `src/character/character-paths.ts` (`CHARACTER_DATA_FILES`, `CHARACTER_RUNTIME_FILES`,
+  `characterRuntime*`) instead of spelling relative paths again.
+- Legacy host files found inside character directories are moved by
+  `migrateCharacterRuntimeData` on startup; the migration never moves character
   semantics.

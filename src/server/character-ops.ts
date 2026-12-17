@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { parseStoredMessages } from "../experience/history-store.ts";
 import { readCharacterConfig } from "../character/config-store.ts";
 import { createCharacterDirectory } from "../character/create.ts";
-import { ROLE_DATA_FILES } from "../character/role-paths.ts";
+import { CHARACTER_DATA_FILES } from "../character/character-paths.ts";
 
 export interface ExportResult {
   filename: string;
@@ -23,7 +23,7 @@ export function exportCharacterHistory(
   format: "markdown" | "json",
 ): ExportResult {
   const directory = join(rootDirectory, name);
-  const historyPath = join(directory, ROLE_DATA_FILES.history);
+  const historyPath = join(directory, CHARACTER_DATA_FILES.history);
   if (!existsSync(historyPath)) throw new Error("这个角色还没有历史");
   const messages = parseStoredMessages(readFileSync(historyPath, "utf8"));
   if (format === "json") {
@@ -69,7 +69,7 @@ export function forkCharacterFromMessage(
     return { ok: false, error: "新角色名不合法" };
   }
   const sourceDirectory = join(rootDirectory, sourceName);
-  const historyPath = join(sourceDirectory, ROLE_DATA_FILES.history);
+  const historyPath = join(sourceDirectory, CHARACTER_DATA_FILES.history);
   if (!existsSync(historyPath)) return { ok: false, error: "原角色还没有历史" };
   const config = readCharacterConfig(sourceDirectory);
   if (!config) return { ok: false, error: "原角色配置缺失" };
@@ -101,9 +101,9 @@ export function forkCharacterFromMessage(
   });
   if (!created.created) return { ok: false, error: "创建角色失败" };
   mkdirSync(targetDirectory, { recursive: true });
-  writeFileSync(join(targetDirectory, ROLE_DATA_FILES.history), `${JSON.stringify(sliced, null, 2)}\n`, "utf8");
+  writeFileSync(join(targetDirectory, CHARACTER_DATA_FILES.history), `${JSON.stringify(sliced, null, 2)}\n`, "utf8");
   // 历史里引用的附件仍指向资料库，无需复制。
-  for (const optional of [ROLE_DATA_FILES.experience, ROLE_DATA_FILES.summaries, ROLE_DATA_FILES.topics]) {
+  for (const optional of [CHARACTER_DATA_FILES.experience, CHARACTER_DATA_FILES.summaries, CHARACTER_DATA_FILES.topics]) {
     const source = join(sourceDirectory, optional);
     if (!existsSync(source)) continue;
     try {
@@ -116,7 +116,7 @@ export function forkCharacterFromMessage(
 }
 
 export function readCharacterTasks(rootDirectory: string, name: string): unknown[] {
-  const path = join(rootDirectory, name, ROLE_DATA_FILES.tasks);
+  const path = join(rootDirectory, name, CHARACTER_DATA_FILES.tasks);
   if (!existsSync(path)) return [];
   try {
     const parsed = JSON.parse(readFileSync(path, "utf8")) as unknown;

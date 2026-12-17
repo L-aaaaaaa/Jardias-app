@@ -5,32 +5,32 @@
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)
 ![Node](https://img.shields.io/badge/node-%3E%3D24-339933)
 
-Persistent roles, not disposable chats.
+Persistent characters, not disposable chats.
 
-Jardias is a local-first agent runtime built around a persistent unit of memory: the **role**, not a session. A role owns its identity, history, summaries, configuration and **experience document**; the model reads that one document as its context instead of an ever-growing message array. History is the source of truth — it records what happened and is never rewritten. The experience document is the model's only context entry point: it is built from blocks with different lifecycles, ordered from slow-changing to fast-changing, so each block can have its own policy — stay stable, be archived, or be rewritten — and the stable prefix can be reused by the next request.
+Jardias is a local-first agent runtime built around a persistent unit of memory: the **character**, not a session. A character owns its identity, history, summaries, configuration and **experience document**; the model reads that one document as its context instead of an ever-growing message array. History is the source of truth — it records what happened and is never rewritten. The experience document is the model's only context entry point: it is built from blocks with different lifecycles, ordered from slow-changing to fast-changing, so each block can have its own policy — stay stable, be archived, or be rewritten — and the stable prefix can be reused by the next request.
 
-It is not a thin chat wrapper. The runtime includes a tool loop, approvals, a supervisor mode, multi-role messaging, semantic scheduling, a plugin host, and a web UI.
+It is not a thin chat wrapper. The runtime includes a tool loop, approvals, a supervisor mode, multi-character messaging, semantic scheduling, a plugin host, and a web UI.
 
-![Jardias web interface with a synthetic demo role](docs/screenshot.png)
+![Jardias web interface with a synthetic demo character](docs/screenshot.png)
 
-*Synthetic demo: a role starts planning a community reading club. The feature scenes come from one synthetic demo story with two roles — 演示角色 (demo role) and 审阅员 (reviewer); the Werewolf scenes come from a two-game test run. All screenshots contain no real character or user data.*
+*Synthetic demo: a character starts planning a community reading club. The feature scenes come from one synthetic demo story with two characters — 演示角色 (demo character) and 审阅员 (reviewer); the Werewolf scenes come from a two-game test run. All screenshots contain no real character or user data.*
 
 > Status: early public preview. The API and data formats may still change. Private character data, conversation logs, development notes and benchmark material are deliberately not part of this repository.
 
-## Role, not session
+## Character, not session
 
 Most runtimes add memory to a chat session. Jardias removes the session from the center of the design:
 
-- **The persistent unit is a role.** A role is a directory with its own identity, history, experience document, summaries and configuration. Copy the directory to move the role; host-side state lives outside it.
+- **The persistent unit is a character.** A character is a directory with its own identity, history, experience document, summaries and configuration. Copy the directory to move the character; host-side state lives outside it.
 - **History and context have different jobs.** History is the raw record and source of truth. Summaries are a rebuildable index. The experience document is the only context the model sees.
-- **Roles are independent selves.** Each role keeps its own history and memory. A role can talk to another role through a tool, but cannot read its store directly.
+- **Characters are independent selves.** Each character keeps its own history and memory. A character can talk to another character through a tool, but cannot read its store directly.
 - **The context can be accounted for.** Because all context comes through one document, the runtime can show what the model sees, compare it with the previous request, and attribute a cache miss to the block that changed.
 
-**Scene: one plan, two roles.** The user asks 演示角色 to create 审阅员 and settle the reading-club plan together. The reviewer answers from its own history and configuration; the demo role reports the agreed changes back to the user.
+**Scene: one plan, two characters.** The user asks 演示角色 to create 审阅员 and settle the reading-club plan together. The reviewer answers from its own history and configuration; the demo character reports the agreed changes back to the user.
 
-![Two roles reviewing a plan together](docs/scene-roles.png)
+![Two characters reviewing a plan together](docs/scene-characters.png)
 
-*Synthetic demo data. The reviewer is a separate role, not a branch of the same conversation.*
+*Synthetic demo data. The reviewer is a separate character, not a branch of the same conversation.*
 
 ## Context is built from blocks with lifecycles
 
@@ -71,36 +71,36 @@ The usage and cache-attribution panel is also maintained as a standalone DSH plu
 - **Summaries** are a multi-level index of history. They can be rewritten, archived and rebuilt from the source.
 - **The experience document** is the single context entry point for the model.
 
-Archiving changes the view, not the record. When a span of history is archived, the experience document replaces it with a summary; the original remains in history and can be recalled by time range or topic. The chat page shows history — what actually happened. The experience document is a plain Markdown file you can open directly — what the model sees now. Keeping them separate lets a long-running role stay within a bounded context without losing the ability to recover details.
+Archiving changes the view, not the record. When a span of history is archived, the experience document replaces it with a summary; the original remains in history and can be recalled by time range or topic. The chat page shows history — what actually happened. The experience document is a plain Markdown file you can open directly — what the model sees now. Keeping them separate lets a long-running character stay within a bounded context without losing the ability to recover details.
 
-**Scene: archive, then recall a detail.** The user asks the demo role to archive the budget discussion. Later the user asks for the tea budget; the role recalls the original message from history.
+**Scene: archive, then recall a detail.** The user asks the demo character to archive the budget discussion. Later the user asks for the tea budget; the character recalls the original message from history.
 
 ![Archiving and recalling a detail](docs/scene-memory.png)
 
 *Synthetic demo data. Archiving changes the view, not the record; the original message stays in history and can be recalled.*
 
-## Roles can manage themselves
+## Characters can manage themselves
 
-A role's identity and runtime configuration are part of its context, so the model can see the role it is running as. A small set of tools lets a role act on itself and on the conversation:
+A character's identity and runtime configuration are part of its context, so the model can see the character it is running as. A small set of tools lets a character act on itself and on the conversation:
 
 - update its identity and runtime settings;
 - archive and recall memory;
 - register, list and cancel scheduled tasks;
-- create and message other roles.
+- create and message other characters.
 
-**Scene: a reminder the role can reason about.** The user asks for a tea-break countdown that starts 20 seconds later and repeats every 5 seconds, three times; if one is missed, the remaining interval should become 8 seconds and the missed one should be sent too. The trigger arrives with a second-level timestamp and reports the missed item; the role sends the catch-up and reschedules the remaining reminder itself.
+**Scene: a reminder the character can reason about.** The user asks for a tea-break countdown that starts 20 seconds later and repeats every 5 seconds, three times; if one is missed, the remaining interval should become 8 seconds and the missed one should be sent too. The trigger arrives with a second-level timestamp and reports the missed item; the character sends the catch-up and reschedules the remaining reminder itself.
 
 ![A scheduled trigger in the conversation](docs/scene-schedule.png)
 
 *Synthetic demo data. The trigger carries a second-level timestamp and reports missed items; scheduled triggers re-enter the normal conversation flow instead of running an opaque background script.*
 
-The framework does not decide when a role should archive, switch models, or stop. It applies the role's decisions atomically and reversibly: history is never deleted, archived views can be recalled, and scheduled triggers re-enter the normal conversation flow instead of running an opaque background script.
+The framework does not decide when a character should archive, switch models, or stop. It applies the character's decisions atomically and reversibly: history is never deleted, archived views can be recalled, and scheduled triggers re-enter the normal conversation flow instead of running an opaque background script.
 
 ## Two-message Werewolf demo
 
-With a role running, send the first message:
+With a character running, send the first message:
 
-> Host an all-AI Werewolf game; I only watch. You may use only the character-creation and role-message tools—no other tools and no existing roles. You are the judge and control the entire flow, including edge cases. After a winner is decided, give a full recap.
+> Host an all-AI Werewolf game; I only watch. You may use only the character-creation and character-message tools—no other tools and no existing characters. You are the judge and control the entire flow, including edge cases. After a winner is decided, give a full recap.
 
 After the first game ends, send the second message:
 
@@ -114,7 +114,7 @@ After the first game ends, send the second message:
 
 *Test-run data. 阿澈 runs the second game as judge and closes with a full recap and result table.*
 
-The demo deliberately leaves the cast, rules and judge handoff to the roles themselves. There is no Werewolf-specific role template, game loop or task graph; the judge uses the same built-in character tools (`create_character` and `send_to_character`) as any other multi-role task, and no extra plugin or configuration is needed. For the second game, a loser becomes judge and the original judge joins as a player; every role keeps its own identity and memory across the handoff. If the per-turn tool limit stops the game, reply `continue` and it resumes from its role history.
+The demo deliberately leaves the cast, rules and judge handoff to the characters themselves. There is no Werewolf-specific character template, game loop or task graph; the judge uses the same built-in character tools (`create_character` and `send_to_character`) as any other multi-character task, and no extra plugin or configuration is needed. For the second game, a loser becomes judge and the original judge joins as a player; every character keeps its own identity and memory across the handoff. If the per-turn tool limit stops the game, reply `continue` and it resumes from its character history.
 
 ## Design background
 
@@ -135,7 +135,7 @@ This repository is the TypeScript reference implementation of those ideas. The d
 | Area | What is here |
 |---|---|
 | Memory | Experience document, summary pyramid, archive/recall, topic summaries, source recall |
-| Roles | Identity config, per-role context, cross-role messaging, role creation/deletion |
+| Characters | Identity config, per-character context, cross-character messaging, character creation/deletion |
 | Turns | Durable turn journal, streaming, cancellation, recovery after interruption |
 | Tools | File, git, dev, web, schedule, library, image/media, subagent, MCP, custom tools |
 | Safety | Approval queue, permission presets, path allowlists, always-allow rules, optional supervisor |
@@ -161,7 +161,7 @@ npm run web
 # open http://127.0.0.1:8090
 ```
 
-To try the bundled demo role, copy it into the role directory:
+To try the bundled demo character, copy it into the character directory:
 
 ```bash
 mkdir -p character_data
@@ -197,15 +197,15 @@ For the end-to-end two-game showcase, see [Two-message Werewolf demo](#two-messa
 
 By default, state is written next to the process working directory:
 
-- `character_data/` — roles, identity, experience documents, history, summaries;
-- `runtime/` — host-side state, usage, call records, caches and context snapshots, kept separate from the portable role folders;
-- `workspace/` — files the role's tools can access;
+- `character_data/` — characters, identity, experience documents, history, summaries;
+- `runtime/` — host-side state, usage, call records, caches and context snapshots, kept separate from the portable character folders;
+- `workspace/` — files the character's tools can access;
 - `library/` — user-supplied reference attachments;
 - `ui_state/` — preferences, approvals, jobs and local service state;
 - `shice/` — scheduled tasks;
 - `plugins/dsh/` — installed plugin packages.
 
-These paths are git-ignored. Keep them out of public repositories. Model, media and connector features send data only to the providers/endpoints you configure. There is no bundled telemetry service. Older builds wrote host runtime files inside each role directory; startup migrates them automatically, or run `npm run migrate:role-runtime` explicitly.
+These paths are git-ignored. Keep them out of public repositories. Model, media and connector features send data only to the providers/endpoints you configure. There is no bundled telemetry service. Older builds wrote host runtime files inside each character directory; startup migrates them automatically, or run `npm run migrate:character-runtime` explicitly.
 
 ## Security
 
@@ -219,7 +219,7 @@ npm test                # full test suite (648 tests)
 npm run typecheck       # TypeScript type check
 npm run test:usage      # usage plugin attribution/pricing tests
 npm run test:preflight
-npm run context:audit   # optional: per-role context fingerprints and cache attribution
+npm run context:audit   # optional: per-character context fingerprints and cache attribution
 ```
 
 The test suite is the main regression contract. The repository currently targets Windows for the optional desktop sidecars (CUA and Office); the core Node runtime and tests are platform-neutral. If you change the engine, keep the memory invariants in [`AGENTS.md`](AGENTS.md) intact.
@@ -228,7 +228,7 @@ The test suite is the main regression contract. The repository currently targets
 
 ```text
 src/
-  character/      identity, config, role directories
+  character/      identity, config, character directories
   experience/     experience document, summaries, pyramid, recall, persistence
   weaver/ tool/   turn loop, tools, approvals, execution
   ipu/ yinao/     model interfaces and protocol adapters
@@ -246,8 +246,8 @@ docs/             public architecture and plugin documentation
 - **Instinct layer** — a governed capability service for fast, lightweight side-model calls, with budgets, validation and its own call ledger. Planned for release after acceptance.
 - **Reverse-editable context** — turn the experience document from a rendered view into an editable workbench with diff/merge semantics, so an operator can change what the next request sees directly.
 - **Built-in experience view** — render the experience document inside the web UI; today it is opened directly as a Markdown file.
-- **Role-level concurrency** — one role processes one turn at a time; different roles can run concurrently, with delivery implemented as a single history-append plus document-render primitive.
-- **DSH host integration** — keep the role engine usable from DSH hosts through the bundled plugin while preserving the same role and context contract.
+- **Character-level concurrency** — one character processes one turn at a time; different characters can run concurrently, with delivery implemented as a single history-append plus document-render primitive.
+- **DSH host integration** — keep the character engine usable from DSH hosts through the bundled plugin while preserving the same character and context contract.
 
 ## Contributing
 

@@ -6,7 +6,7 @@
  * 用法：
  *   node plugins/builtin-dsh/usage/tools/repro-attribution-scenario.mjs
  *   node plugins/builtin-dsh/usage/tools/repro-attribution-scenario.mjs --force
- *   node plugins/builtin-dsh/usage/tools/repro-attribution-scenario.mjs --role 归因复现2
+ *   node plugins/builtin-dsh/usage/tools/repro-attribution-scenario.mjs --character 归因复现2
  *
  * 为什么要合成而不是直接聊天：cache-expired 需要等一小时以上，tools-changed 需要改常驻工具，
  * model-changed 需要切模型，unknown 需要构造解释不了的低命中；用真实对话无法稳定一次触发全部，
@@ -18,25 +18,25 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApplication } from "../../../../src/app.ts";
-import { roleRuntimeDirectoryOf } from "../../../../src/character/role-paths.ts";
+import { characterRuntimeDirectoryOf } from "../../../../src/character/character-paths.ts";
 import { createSteppingClock } from "../../../../src/common/clock.ts";
 import { createFakeIPU } from "../../../../src/ipu/fake-ipu.ts";
 import { attributeCacheMisses } from "../cache-attribution.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = resolve(HERE, "../../../..");
-const roleFlag = process.argv.indexOf("--role");
-const ROLE = roleFlag !== -1 && process.argv[roleFlag + 1]
-  ? String(process.argv[roleFlag + 1]).trim()
+const characterFlag = process.argv.indexOf("--character");
+const CHARACTER = characterFlag !== -1 && process.argv[characterFlag + 1]
+  ? String(process.argv[characterFlag + 1]).trim()
   : "归因复现";
 const FORCE = process.argv.includes("--force");
 const characterRoot = process.env.CHARACTER_ROOT
   ? resolve(process.env.CHARACTER_ROOT)
   : join(PROJECT_ROOT, "character_data");
-const directory = join(characterRoot, ROLE);
-const runtimeDirectory = roleRuntimeDirectoryOf(directory);
+const directory = join(characterRoot, CHARACTER);
+const runtimeDirectory = characterRuntimeDirectoryOf(directory);
 
-if (!/^[\w\u4e00-\u9fa5.\- ]+$/.test(ROLE)) throw new Error(`角色名不合法：${ROLE}`);
+if (!/^[\w\u4e00-\u9fa5.\- ]+$/.test(CHARACTER)) throw new Error(`角色名不合法：${CHARACTER}`);
 if ((existsSync(directory) || existsSync(runtimeDirectory)) && !FORCE) {
   throw new Error(`角色目录或运行时目录已存在：${directory} / ${runtimeDirectory}（加 --force 覆盖）`);
 }
@@ -130,13 +130,13 @@ const application = await createApplication({
 });
 await application.experience.runRound({ userText: "开始归因复现演练。", assistantText: "已就绪。" });
 application.experience.persist({
-  systemPrompt: `你是${ROLE}，用于验证缓存低命中归因。`,
+  systemPrompt: `你是${CHARACTER}，用于验证缓存低命中归因。`,
   userMessage: "请按演练脚本继续。",
 });
 await application.stop();
 
 const events = definitions.map((def, index) => {
-  const turnId = `${ROLE}-turn-${index + 1}`;
+  const turnId = `${CHARACTER}-turn-${index + 1}`;
   const messages = messagesOf(def.system, def.history, def.tail);
   const snapshotDirectory = join(runtimeDirectory, "context-snapshots", turnId);
   mkdirSync(snapshotDirectory, { recursive: true });
@@ -156,8 +156,8 @@ const events = definitions.map((def, index) => {
   ].join("\n");
   writeFileSync(join(snapshotDirectory, "round-1.md"), markdown, "utf8");
   return {
-    id: `${ROLE}-repro-${index + 1}`,
-    character: ROLE,
+    id: `${CHARACTER}-repro-${index + 1}`,
+    character: CHARACTER,
     turnId,
     at: def.at,
     kind: "chat",
@@ -192,7 +192,7 @@ writeFileSync(join(directory, "history.json"), `${JSON.stringify(history, null, 
 // 自检：必须每种归因恰好一次。
 const result = attributeCacheMisses(readFileSyncLines(join(runtimeDirectory, "calls.jsonl")), {});
 const actual = Object.fromEntries(result.low.map((row) => [
-  row.id.replace(`${ROLE}-repro-`, ""),
+  row.id.replace(`${CHARACTER}-repro-`, ""),
   row.label ?? (row.normal ? "normal" : "unknown"),
 ]));
 const expected = {
@@ -214,5 +214,5 @@ if (mismatches.length > 0) {
   console.error(`有 ${mismatches.length} 项不符合预期`);
   process.exitCode = 1;
 } else {
-  console.log("九种归因各一次，全部通过。启动本体后打开角色「" + ROLE + "」→ 用量即可查看。");
+  console.log("九种归因各一次，全部通过。启动本体后打开角色「" + CHARACTER + "」→ 用量即可查看。");
 }

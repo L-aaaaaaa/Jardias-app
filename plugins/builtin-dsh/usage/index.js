@@ -672,7 +672,7 @@ function characterDataRoot() {
 }
 
 /** 角色运行时根目录：角色数据根目录的兄弟 runtime/<角色根目录名>/。 */
-function roleRuntimeRoot() {
+function characterRuntimeRoot() {
   const root = characterDataRoot();
   return join(dirname(root), "runtime", basename(root));
 }
@@ -681,7 +681,7 @@ function roleRuntimeRoot() {
 function callsFileOf(character) {
   const name = String(character ?? "").trim();
   if (name.length === 0) return null;
-  const root = roleRuntimeRoot();
+  const root = characterRuntimeRoot();
   const directory = resolve(root, name);
   const inside = relative(root, directory);
   if (inside.length === 0 || inside.startsWith("..") || /[\\/]/.test(name)) return null;
@@ -692,7 +692,7 @@ function callsFileOf(character) {
 function characterRuntimeDirectoryOf(character) {
   const name = String(character ?? "").trim();
   if (name.length === 0) return null;
-  const root = roleRuntimeRoot();
+  const root = characterRuntimeRoot();
   const directory = resolve(root, name);
   const inside = relative(root, directory);
   if (inside.length === 0 || inside.startsWith("..") || /[\\/]/.test(name)) return null;
@@ -1033,11 +1033,11 @@ function cacheContextOf(character, currentId) {
   if (path === null) return { available: false, reason: "角色名不合法" };
   const events = readCallsFile(path);
   if (events === null) return { available: false, reason: `找不到 ${character} 的 calls.jsonl` };
-  const roleEvents = events.filter((event) => event?.lane !== "instinct" && event?.kind !== "instinct");
-  const index = roleEvents.findIndex((event) => String(event.id ?? "") === String(currentId ?? ""));
+  const characterEvents = events.filter((event) => event?.lane !== "instinct" && event?.kind !== "instinct");
+  const index = characterEvents.findIndex((event) => String(event.id ?? "") === String(currentId ?? ""));
   if (index === -1) return { available: false, reason: "找不到这次调用（id 不匹配）" };
-  const current = roleEvents[index];
-  const previous = index > 0 ? roleEvents[index - 1] : null;
+  const current = characterEvents[index];
+  const previous = index > 0 ? characterEvents[index - 1] : null;
   const currentInfo = snapshotInfoOf(character, current);
   const previousInfo = previous ? snapshotInfoOf(character, previous) : null;
   const analysis = currentInfo.document && previousInfo?.document

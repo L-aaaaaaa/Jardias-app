@@ -81,7 +81,7 @@
         const label = document.createElement("label");
         label.className = "settings-scope";
         label.textContent = character
-          ? ctx.t("preferenceScopeRole", undefined, { name: character })
+          ? ctx.t("preferenceScopeCharacter", undefined, { name: character })
           : ctx.t("preferenceScopeGlobal");
         label.append(input);
         return { input, label };

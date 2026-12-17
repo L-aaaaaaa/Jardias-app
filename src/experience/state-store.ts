@@ -8,7 +8,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { writeFileAtomically } from "../common/atomic-write.ts";
-import { ROLE_RUNTIME_FILES, roleRuntimePathOf } from "../character/role-paths.ts";
+import { CHARACTER_RUNTIME_FILES, characterRuntimePathOf } from "../character/character-paths.ts";
 import type { RuntimeTunables } from "../data-shape/runtime.ts";
 
 export interface StateRound {
@@ -45,10 +45,10 @@ export interface CharacterState {
   updatedAt: string;
 }
 
-const FILE_NAME = ROLE_RUNTIME_FILES.state;
+const FILE_NAME = CHARACTER_RUNTIME_FILES.state;
 
 function pathOf(characterDirectory: string): string {
-  return roleRuntimePathOf(characterDirectory, FILE_NAME);
+  return characterRuntimePathOf(characterDirectory, FILE_NAME);
 }
 
 function numberField(value: unknown): number {
@@ -161,15 +161,15 @@ export interface RuntimeHint extends RuntimeTunables {
   contextTokens?: number;
 }
 
-export interface RoleHint {
+export interface CharacterHint {
   name: string;
   title?: string;
   ipu?: string;
 }
 
-function formatRoles(roles: RoleHint[]): string {
-  const lines = roles.length > 0
-    ? roles.map((role) => `${role.name}${role.title ? `: ${role.title}` : ""}${role.ipu ? ` (${role.ipu})` : ""}`)
+function formatCharacters(characters: CharacterHint[]): string {
+  const lines = characters.length > 0
+    ? characters.map((character) => `${character.name}${character.title ? `: ${character.title}` : ""}${character.ipu ? ` (${character.ipu})` : ""}`)
     : ["暂无其他角色"];
   return ["**角色列表**：", "可用角色：", ...lines.map((line) => `  ${line}`)].join("\n");
 }
@@ -195,10 +195,10 @@ export function renderRuntimeText(runtime?: RuntimeHint): string {
 }
 
 /** 块 2 的正文：只由结构化状态渲染，不接受角色自由文本。 */
-export function renderStateText(state: CharacterState, current?: CurrentContextHint, runtime?: RuntimeHint, roles?: RoleHint[]): string {
-  if (state.lastRound === null && current === undefined && runtime === undefined && roles === undefined) return "";
+export function renderStateText(state: CharacterState, current?: CurrentContextHint, runtime?: RuntimeHint, characters?: CharacterHint[]): string {
+  if (state.lastRound === null && current === undefined && runtime === undefined && characters === undefined) return "";
   const parts: string[] = [];
-  if (roles) parts.push(formatRoles(roles));
+  if (characters) parts.push(formatCharacters(characters));
   if (runtime) parts.push(formatRuntime(runtime));
   if (state.lastRound !== null) parts.push(formatRound(state.lastRound));
   const cumulative = formatCumulative(state.cumulative);

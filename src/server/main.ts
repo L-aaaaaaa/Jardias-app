@@ -10,8 +10,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { dirname, join } from "node:path";
 import { resolveInsideRoot } from "../tool/workspace.ts";
 import { readPinned, writePinned } from "../character/pinned-store.ts";
-import { migrateRoleRuntimeData } from "../character/migrate-role-runtime.ts";
-import { roleRuntimeDirectoryOf } from "../character/role-paths.ts";
+import { migrateCharacterRuntimeData } from "../character/migrate-character-runtime.ts";
+import { characterRuntimeDirectoryOf } from "../character/character-paths.ts";
 import { createSystemClock } from "../common/clock.ts";
 import { readCharacterConfig, writeCharacterConfig } from "../character/config-store.ts";
 import type { IPU } from "../ipu/ipu.ts";
@@ -152,9 +152,9 @@ const workspaceDirectory = process.env.WORKSPACE_ROOT ?? join(process.cwd(), "wo
 const uiStateDirectory = process.env.UI_STATE_ROOT ?? join(process.cwd(), "ui_state");
 const shiceDirectory = process.env.SHICE_ROOT ?? join(process.cwd(), "shice");
 const libraryDirectory = process.env.LIBRARY_ROOT ?? join(process.cwd(), "library");
-for (const result of migrateRoleRuntimeData(rootDirectory)) {
-  if (result.moved.length > 0) console.log(`已迁移旧角色运行时文件：${result.role}（${result.moved.length} 项）`);
-  if (result.conflicts.length > 0) console.log(`角色运行时文件迁移冲突：${result.role}（${result.conflicts.join("、")}）`);
+for (const result of migrateCharacterRuntimeData(rootDirectory)) {
+  if (result.moved.length > 0) console.log(`已迁移旧角色运行时文件：${result.character}（${result.moved.length} 项）`);
+  if (result.conflicts.length > 0) console.log(`角色运行时文件迁移冲突：${result.character}（${result.conflicts.join("、")}）`);
 }
 mkdirSync(workspaceDirectory, { recursive: true });
 mkdirSync(uiStateDirectory, { recursive: true });
@@ -566,7 +566,7 @@ const server = await startViewerServer({
       for (const task of host.scheduler.list(name)) host.scheduler.cancel(task.id);
       host.forgetCharacter(name);
       rmSync(target, { recursive: true, force: true });
-      rmSync(roleRuntimeDirectoryOf(target), { recursive: true, force: true });
+      rmSync(characterRuntimeDirectoryOf(target), { recursive: true, force: true });
       try {
         rmSync(preferences.path(name), { force: true });
       } catch {

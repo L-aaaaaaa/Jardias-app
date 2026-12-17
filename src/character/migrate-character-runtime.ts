@@ -19,12 +19,12 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import {
-  ROLE_RUNTIME_FILES,
-  roleRuntimeDirectoryOf,
-} from "./role-paths.ts";
+  CHARACTER_RUNTIME_FILES,
+  characterRuntimeDirectoryOf,
+} from "./character-paths.ts";
 
-export interface RoleRuntimeMigration {
-  role: string;
+export interface CharacterRuntimeMigration {
+  character: string;
   moved: string[];
   conflicts: string[];
 }
@@ -38,7 +38,7 @@ function sameFile(left: string, right: string): boolean {
   }
 }
 
-function moveFile(source: string, target: string, label: string, result: RoleRuntimeMigration): void {
+function moveFile(source: string, target: string, label: string, result: CharacterRuntimeMigration): void {
   if (!existsSync(source)) return;
   mkdirSync(dirname(target), { recursive: true });
   if (existsSync(target)) {
@@ -60,7 +60,7 @@ function moveFile(source: string, target: string, label: string, result: RoleRun
   result.moved.push(label);
 }
 
-function moveDirectory(source: string, target: string, label: string, result: RoleRuntimeMigration): void {
+function moveDirectory(source: string, target: string, label: string, result: CharacterRuntimeMigration): void {
   if (!existsSync(source)) return;
   if (!existsSync(target)) {
     mkdirSync(dirname(target), { recursive: true });
@@ -93,23 +93,23 @@ function removeIfEmpty(directory: string): void {
 }
 
 /** 迁移一个角色的旧运行时文件；幂等且先写后删。 */
-export function migrateRoleRuntime(characterDirectory: string): RoleRuntimeMigration {
-  const role = basename(characterDirectory);
-  const runtimeDirectory = roleRuntimeDirectoryOf(characterDirectory);
-  const result: RoleRuntimeMigration = { role, moved: [], conflicts: [] };
+export function migrateCharacterRuntime(characterDirectory: string): CharacterRuntimeMigration {
+  const character = basename(characterDirectory);
+  const runtimeDirectory = characterRuntimeDirectoryOf(characterDirectory);
+  const result: CharacterRuntimeMigration = { character, moved: [], conflicts: [] };
   const move = (relative: string, targetRelative = relative): void =>
     moveFile(join(characterDirectory, relative), join(runtimeDirectory, targetRelative), relative, result);
 
-  move(ROLE_RUNTIME_FILES.runtime);
-  move(ROLE_RUNTIME_FILES.state);
-  move(ROLE_RUNTIME_FILES.usage);
-  move(ROLE_RUNTIME_FILES.calls);
-  move(ROLE_RUNTIME_FILES.attributionOverrides);
-  move("context/msg1-prefix.json", ROLE_RUNTIME_FILES.msg1Prefix);
+  move(CHARACTER_RUNTIME_FILES.runtime);
+  move(CHARACTER_RUNTIME_FILES.state);
+  move(CHARACTER_RUNTIME_FILES.usage);
+  move(CHARACTER_RUNTIME_FILES.calls);
+  move(CHARACTER_RUNTIME_FILES.attributionOverrides);
+  move("context/msg1-prefix.json", CHARACTER_RUNTIME_FILES.msg1Prefix);
   moveDirectory(
-    join(characterDirectory, ROLE_RUNTIME_FILES.contextSnapshots),
-    join(runtimeDirectory, ROLE_RUNTIME_FILES.contextSnapshots),
-    ROLE_RUNTIME_FILES.contextSnapshots,
+    join(characterDirectory, CHARACTER_RUNTIME_FILES.contextSnapshots),
+    join(runtimeDirectory, CHARACTER_RUNTIME_FILES.contextSnapshots),
+    CHARACTER_RUNTIME_FILES.contextSnapshots,
     result,
   );
 
@@ -118,7 +118,7 @@ export function migrateRoleRuntime(characterDirectory: string): RoleRuntimeMigra
     if (!entry.isFile() || !entry.name.startsWith("history.json.bak-")) continue;
     moveFile(
       join(characterDirectory, entry.name),
-      join(runtimeDirectory, ROLE_RUNTIME_FILES.backups, entry.name),
+      join(runtimeDirectory, CHARACTER_RUNTIME_FILES.backups, entry.name),
       entry.name,
       result,
     );
@@ -128,12 +128,12 @@ export function migrateRoleRuntime(characterDirectory: string): RoleRuntimeMigra
 }
 
 /** 迁移角色根目录下的全部角色。 */
-export function migrateRoleRuntimeData(characterRoot: string): RoleRuntimeMigration[] {
+export function migrateCharacterRuntimeData(characterRoot: string): CharacterRuntimeMigration[] {
   if (!existsSync(characterRoot)) return [];
-  const results: RoleRuntimeMigration[] = [];
+  const results: CharacterRuntimeMigration[] = [];
   for (const entry of readdirSync(characterRoot, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    results.push(migrateRoleRuntime(join(characterRoot, entry.name)));
+    results.push(migrateCharacterRuntime(join(characterRoot, entry.name)));
   }
   return results;
 }

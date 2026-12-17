@@ -6,18 +6,18 @@
  */
 
 import { join } from "node:path";
-import { migrateRoleRuntimeData } from "../src/character/migrate-role-runtime.ts";
+import { migrateCharacterRuntimeData } from "../src/character/migrate-character-runtime.ts";
 
 const characterRoot = process.env.CHARACTER_ROOT ?? join(process.cwd(), "character_data");
-const results = migrateRoleRuntimeData(characterRoot);
+const results = migrateCharacterRuntimeData(characterRoot);
 let hasConflict = false;
 for (const result of results) {
   if (result.moved.length > 0) {
-    console.log(`${result.role}: 已迁移 ${result.moved.length} 项`);
+    console.log(`${result.character}: 已迁移 ${result.moved.length} 项`);
   }
   if (result.conflicts.length > 0) {
     hasConflict = true;
-    console.log(`${result.role}: 冲突未迁移 ${result.conflicts.join("、")}`);
+    console.log(`${result.character}: 冲突未迁移 ${result.conflicts.join("、")}`);
   }
 }
 if (hasConflict) process.exitCode = 1;

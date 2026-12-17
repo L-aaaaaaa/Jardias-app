@@ -16,7 +16,7 @@ export interface UserTurnInput {
   text: string;
   /** YYYY-MM-DD HH:MM:SS */
   time: string;
-  /** 媒体降级、@file/@role 引用等附注：进正文，模型和文档都能看见。 */
+/** 媒体降级、@file/@character 引用等附注：进正文，模型和文档都能看见。 */
   notes?: string[];
 }
 

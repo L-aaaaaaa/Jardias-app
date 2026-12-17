@@ -51,7 +51,7 @@ test("直觉层：address-gate 接受 {addressed} 并归一成布尔，台账事
   });
   const result = await service.call({
     capability: "address-gate",
-    role: "甲",
+    character: "甲",
     turnId: "turn-1",
     input: { text: "@甲 在吗", context: "群聊" },
   });
@@ -59,7 +59,7 @@ test("直觉层：address-gate 接受 {addressed} 并归一成布尔，台账事
   if (!result.ok) return;
   assert.equal(result.value, true);
   assert.equal(result.capability, "address-gate");
-  assert.equal(result.role, "甲");
+  assert.equal(result.character, "甲");
   assert.equal(result.turnId, "turn-1");
   assert.equal(result.purpose, "instinct:address-gate");
   assert.equal(result.provider, "fake");
@@ -137,7 +137,7 @@ test("直觉层：同回合序号唯一递增，不同回合各自计数，预�
     },
   });
   const call = (turnId: string) =>
-    service.call({ capability: "step-done", role: "甲", turnId, input: stepInput });
+    service.call({ capability: "step-done", character: "甲", turnId, input: stepInput });
 
   const results = await Promise.all([call("turn-1"), call("turn-1")]);
   assert.ok(results.every((result) => result.ok));
@@ -175,7 +175,7 @@ test("直觉层：pointer-grounding 区分归一化与像素坐标，classify-ut
 
   const normalized = await service.call({
     capability: "pointer-grounding",
-    role: "甲",
+    character: "甲",
     turnId: "turn-p",
     input: { image: "data:image/png;base64,AAAA", target: "确认按钮" },
   });
@@ -184,7 +184,7 @@ test("直觉层：pointer-grounding 区分归一化与像素坐标，classify-ut
 
   const pixel = await service.call({
     capability: "pointer-grounding",
-    role: "甲",
+    character: "甲",
     turnId: "turn-p",
     input: { image: "img", target: "确认按钮", width: 200, height: 100 },
   });
@@ -193,7 +193,7 @@ test("直觉层：pointer-grounding 区分归一化与像素坐标，classify-ut
 
   const classified = await service.call({
     capability: "classify-utterance",
-    role: "甲",
+    character: "甲",
     turnId: "turn-p",
     input: { text: "在吗", labels: ["询问", "陈述"] },
   });
@@ -219,7 +219,7 @@ test("直觉层：输出不符合能力 schema 直接失败，不猜、不改写
 
   const address = await service.call({
     capability: "address-gate",
-    role: "甲",
+    character: "甲",
     turnId: "turn-bad",
     input: { text: "在吗" },
   });
@@ -232,7 +232,7 @@ test("直觉层：输出不符合能力 schema 直接失败，不猜、不改写
 
   const step = await service.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "turn-bad",
     input: stepInput,
   });
@@ -244,7 +244,7 @@ test("直觉层：输出不符合能力 schema 直接失败，不猜、不改写
 
   const pointer = await service.call({
     capability: "pointer-grounding",
-    role: "甲",
+    character: "甲",
     turnId: "turn-bad",
     input: { image: "img", target: "按钮" },
   });
@@ -256,7 +256,7 @@ test("直觉层：输出不符合能力 schema 直接失败，不猜、不改写
 
   const classify = await service.call({
     capability: "classify-utterance",
-    role: "甲",
+    character: "甲",
     turnId: "turn-bad",
     input: { text: "在吗", labels: ["询问", "陈述"] },
   });
@@ -278,7 +278,7 @@ test("直觉层：pointer-grounding 像素模式越界与非法尺寸被拒绝",
 
   const outOfRange = await service.call({
     capability: "pointer-grounding",
-    role: "甲",
+    character: "甲",
     turnId: "turn-px",
     input: { image: "img", target: "按钮", width: 200, height: 100 },
   });
@@ -290,7 +290,7 @@ test("直觉层：pointer-grounding 像素模式越界与非法尺寸被拒绝",
 
   const badInput = await service.call({
     capability: "pointer-grounding",
-    role: "甲",
+    character: "甲",
     turnId: "turn-px",
     input: { image: "img", target: "按钮", width: 200 },
   });
@@ -307,7 +307,7 @@ test("直觉层：未知能力、缺失归属与非法输入直接拒绝，不�
 
   const unknown = await service.call({
     capability: "chat",
-    role: "甲",
+    character: "甲",
     turnId: "turn-x",
     input: { text: "你好" },
   } as never);
@@ -317,21 +317,21 @@ test("直觉层：未知能力、缺失归属与非法输入直接拒绝，不�
     assert.match(unknown.reason, /未知的直觉能力：chat/);
   }
 
-  const missingRole = await service.call({
+  const missingCharacter = await service.call({
     capability: "step-done",
-    role: "   ",
+    character: "   ",
     turnId: "turn-x",
     input: stepInput,
   });
-  assert.equal(missingRole.ok, false);
-  if (!missingRole.ok) {
-    assert.equal(missingRole.code, "invalid_request");
-    assert.match(missingRole.reason, /role/);
+  assert.equal(missingCharacter.ok, false);
+  if (!missingCharacter.ok) {
+    assert.equal(missingCharacter.code, "invalid_request");
+    assert.match(missingCharacter.reason, /character/);
   }
 
   const missingTurn = await service.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "",
     input: stepInput,
   });
@@ -343,7 +343,7 @@ test("直觉层：未知能力、缺失归属与非法输入直接拒绝，不�
 
   const badInput = await service.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "turn-x",
     input: { step: "只有步骤" },
   } as never);
@@ -359,7 +359,7 @@ test("直觉层：未知能力、缺失归属与非法输入直接拒绝，不�
 test("直觉层：kill switch 默认关闭，环境变量优先于显式开关，关闭时不发请求", async () => {
   const spy = spyProvider(true);
   const events: InstinctLedgerEvent[] = [];
-  const callInput = { capability: "step-done" as const, role: "甲", turnId: "turn-k", input: stepInput };
+  const callInput = { capability: "step-done" as const, character: "甲", turnId: "turn-k", input: stepInput };
 
   const defaultOff = createInstinctService({
     provider: spy.provider,
@@ -422,7 +422,7 @@ test("直觉层：没有 API Key 时返回明确的 provider_unavailable，不�
 
   const result = await service.call({
     capability: "address-gate",
-    role: "甲",
+    character: "甲",
     turnId: "turn-key",
     input: { text: "在吗" },
   });
@@ -452,7 +452,7 @@ test("直觉层：超时与外部取消返回原因并记台账，取消前不�
   });
   const timedOut = await timeoutService.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "turn-timeout",
     input: stepInput,
   });
@@ -478,7 +478,7 @@ test("直觉层：超时与外部取消返回原因并记台账，取消前不�
   const controller = new AbortController();
   const pending = abortService.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "turn-abort",
     input: stepInput,
     signal: controller.signal,
@@ -497,7 +497,7 @@ test("直觉层：超时与外部取消返回原因并记台账，取消前不�
   preAbortedController.abort();
   const preAborted = await abortService.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "turn-pre",
     input: stepInput,
     signal: preAbortedController.signal,
@@ -541,7 +541,7 @@ test("直觉层 HTTP 适配器：发 OpenAI 兼容 JSON-schema 请求，严格�
 
   const result = await service.call({
     capability: "address-gate",
-    role: "甲",
+    character: "甲",
     turnId: "turn-http",
     input: { text: "@甲 在吗" },
   });
@@ -609,7 +609,7 @@ test("直觉层 HTTP 适配器：发 OpenAI 兼容 JSON-schema 请求，严格�
   content = "```json\n{\"addressed\":true}\n```";
   const prose = await service.call({
     capability: "address-gate",
-    role: "甲",
+    character: "甲",
     turnId: "turn-http",
     input: { text: "在吗" },
   });
@@ -645,7 +645,7 @@ test("直觉层 HTTP 适配器：环境变量覆盖默认地址、模型与密�
   const service = serviceWith(provider);
   const result = await service.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "turn-env",
     input: stepInput,
   });
@@ -681,7 +681,7 @@ test("直觉层 HTTP 适配器：JEVMODEL_API_KEY 为默认密钥，JEVMODEL_* �
   const service = serviceWith(provider);
   const result = await service.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "turn-jev-env",
     input: stepInput,
   });
@@ -704,7 +704,7 @@ test("直觉层 HTTP 适配器：非 2xx 报错不回显密钥，服务返回 pr
   const service = serviceWith(provider);
   const result = await service.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "turn-500",
     input: stepInput,
   });
@@ -725,7 +725,7 @@ test("直觉层：台账 sink 同步抛错或异步 reject 都不影响调用结
   });
   const syncFailed = await throwing.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "turn-sink",
     input: stepInput,
   });
@@ -738,7 +738,7 @@ test("直觉层：台账 sink 同步抛错或异步 reject 都不影响调用结
   });
   const asyncFailed = await rejecting.call({
     capability: "step-done",
-    role: "甲",
+    character: "甲",
     turnId: "turn-sink",
     input: stepInput,
   });

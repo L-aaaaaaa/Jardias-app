@@ -565,7 +565,7 @@ export function createViewerServer(options: ServerOptions): Server {
       }
       const instinctRequest = {
         capability: capability as never,
-        role: character,
+        character,
         turnId,
         input: body.input as never,
         ...(typeof body.purpose === "string" && body.purpose.trim().length > 0
@@ -1026,7 +1026,7 @@ export function createViewerServer(options: ServerOptions): Server {
       const items = [
         ...files.map((file) => ({ kind: "file" as const, value: file, label: file })),
         ...options.reader.list().map((character) => ({
-          kind: "role" as const,
+          kind: "character" as const,
           value: character.name,
           label: character.name,
         })),

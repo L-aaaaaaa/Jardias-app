@@ -144,7 +144,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
   }
 
   function buildLedgerEvent(args: {
-    role: string;
+    character: string;
     turnId: string;
     capability: string;
     purpose: string;
@@ -166,7 +166,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
     const costUsd = args.costUsd ?? icp.costUsd;
     return {
       id: `${args.turnId}-instinct-${args.sequence}`,
-      character: args.role,
+      character: args.character,
       turnId: args.turnId,
       at: clock.now(),
       kind: "instinct",
@@ -193,27 +193,27 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
   async function call<C extends InstinctCapabilityName>(request: InstinctRequest<C>): Promise<InstinctCallResult<C>> {
     const raw = request as unknown as {
       capability?: unknown;
-      role?: unknown;
+      character?: unknown;
       turnId?: unknown;
       input?: unknown;
       purpose?: unknown;
       signal?: AbortSignal;
     } | undefined;
     const rawCapability = typeof raw?.capability === "string" ? raw.capability : "";
-    const role = typeof raw?.role === "string" ? raw.role : "";
+    const character = typeof raw?.character === "string" ? raw.character : "";
     const turnId = typeof raw?.turnId === "string" ? raw.turnId : "";
 
     const invalidRequest = (reason: string): InstinctFailure => ({
       ok: false,
       capability: rawCapability,
-      role,
+      character,
       turnId,
       code: "invalid_request",
       reason,
     });
 
     if (!raw || typeof raw !== "object") return invalidRequest("直觉请求必须是对象");
-    if (role.trim().length === 0) return invalidRequest("直觉请求缺少 role：角色归属必填");
+    if (character.trim().length === 0) return invalidRequest("直觉请求缺少 character：角色归属必填");
     if (turnId.trim().length === 0) return invalidRequest("直觉请求缺少 turnId：回合归属必填");
 
     const definition = registry.get(rawCapability);
@@ -221,7 +221,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
       return {
         ok: false,
         capability: rawCapability,
-        role,
+        character,
         turnId,
         code: "unknown_capability",
         reason: `未知的直觉能力：${rawCapability || "(空)"}；已注册：${[...registry.keys()].join("、")}`,
@@ -232,7 +232,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
       return {
         ok: false,
         capability: definition.name,
-        role,
+        character,
         turnId,
         code: "invalid_request",
         reason: `${definition.name} 输入不符合约束：${inputValidation.reason}`,
@@ -247,7 +247,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
       return {
         ok: false,
         capability: definition.name,
-        role,
+        character,
         turnId,
         code: "disabled",
         reason: "直觉层已关闭（kill switch）",
@@ -260,7 +260,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
       return {
         ok: false,
         capability: definition.name,
-        role,
+        character,
         turnId,
         code: "aborted",
         reason: "直觉层调用已取消",
@@ -273,7 +273,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
       return {
         ok: false,
         capability: definition.name,
-        role,
+        character,
         turnId,
         code: "provider_unavailable",
         reason: provider.unavailableReason ?? "直觉层 provider 不可用",
@@ -287,7 +287,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
       return {
         ok: false,
         capability: definition.name,
-        role,
+        character,
         turnId,
         code: "budget_exhausted",
         reason: `本回合直觉层调用次数已达上限（${maxCallsPerTurn}）`,
@@ -299,10 +299,10 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
 
     const providerRequest: InstinctProviderRequest = {
       capability: definition.name,
-      role,
+      character,
       input: inputValidation.value,
       purpose,
-      instructions: definition.instructions({ role, input: inputValidation.value }),
+      instructions: definition.instructions({ character, input: inputValidation.value }),
       outputSchema: definition.outputSchema(inputValidation.value),
     };
 
@@ -335,7 +335,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
       }
       const usage = normalizeUsage(undefined);
       writeLedger(buildLedgerEvent({
-        role,
+        character,
         turnId,
         capability: definition.name,
         purpose,
@@ -347,7 +347,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
       return {
         ok: false,
         capability: definition.name,
-        role,
+        character,
         turnId,
         code,
         reason,
@@ -367,7 +367,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
     const outputValidation = definition.validateOutput(response.output, inputValidation.value);
     if (!outputValidation.ok) {
       writeLedger(buildLedgerEvent({
-        role,
+        character,
         turnId,
         capability: definition.name,
         purpose,
@@ -379,7 +379,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
       return {
         ok: false,
         capability: definition.name,
-        role,
+        character,
         turnId,
         code: "invalid_output",
         reason: `${definition.name} 输出不符合约束：${outputValidation.reason}`,
@@ -392,7 +392,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
     }
 
     writeLedger(buildLedgerEvent({
-      role,
+      character,
       turnId,
       capability: definition.name,
       purpose,
@@ -404,7 +404,7 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
     const success: InstinctSuccess<C> = {
       ok: true,
       capability: definition.name as C,
-      role,
+      character,
       turnId,
       purpose,
       provider: provider.provider,

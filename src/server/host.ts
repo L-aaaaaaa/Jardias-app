@@ -46,7 +46,7 @@ import { createMetrics } from "../common/metrics.ts";
 import type { Metrics, MetricsSnapshot } from "../common/metrics.ts";
 import { createCharacterDirectory, validateCharacterName } from "../character/create.ts";
 import { readCharacterConfig, updateIdentityPrompt } from "../character/config-store.ts";
-import { ROLE_RUNTIME_FILES, roleRuntimeDirectoryOf } from "../character/role-paths.ts";
+import { CHARACTER_RUNTIME_FILES, characterRuntimeDirectoryOf } from "../character/character-paths.ts";
 import { createDevTools } from "../tool/dev-tools.ts";
 import { buildSystemPrompt } from "../character/system-prompt.ts";
 import type { IPUCatalogEntry, RuntimeConfig } from "../character/system-prompt.ts";
@@ -426,8 +426,8 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       if (sections[index] === runtimeText) return stateText;
       sections[index] = runtimeText;
     } else if (runtimeText.length > 0) {
-      const roles = sections.findIndex((section) => section.startsWith("**角色列表**："));
-      sections.splice(roles >= 0 ? roles + 1 : 0, 0, runtimeText);
+      const characterSection = sections.findIndex((section) => section.startsWith("**角色列表**："));
+      sections.splice(characterSection >= 0 ? characterSection + 1 : 0, 0, runtimeText);
     }
     return sections.join("\n\n");
   }
@@ -579,9 +579,9 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
   }
 
   /** 角色名被复用（删除后重建/重置）时，上一任的用量、缓存和收件箱不能带到新角色。 */
-  function clearRoleRuntime(name: string): void {
+  function clearCharacterRuntime(name: string): void {
     try {
-      rmSync(roleRuntimeDirectoryOf(join(options.rootDirectory, name)), { recursive: true, force: true });
+      rmSync(characterRuntimeDirectoryOf(join(options.rootDirectory, name)), { recursive: true, force: true });
     } catch {
       // 清不掉运行时数据时保留最原始状态；至少不阻断角色本体创建。
     }
@@ -633,7 +633,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
         systemPrompt,
         identity: { system_prompt: systemPrompt, birth_time: options.clock.now() },
       });
-      clearRoleRuntime(safeName);
+      clearCharacterRuntime(safeName);
       return { ok: true };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -652,7 +652,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       topicLevelThreshold: options.topicLevelThreshold,
       contextLimit: resolutionFor(name).profile.limits.contextTokens,
       runtimeFor: () => runtimeOf(name),
-      rolesFor: () => collaborationRolesFor(name),
+      charactersFor: () => collaborationCharactersFor(name),
       includeReasoning: () => {
         try {
           return options.preferences?.read(name).reasoningInContext === true;
@@ -737,7 +737,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       : `${prompt}\n\n${underOther}`;
   }
 
-  function collaborationRolesFor(name: string): import("../experience/state-store.ts").RoleHint[] {
+  function collaborationCharactersFor(name: string): import("../experience/state-store.ts").CharacterHint[] {
     return reader
       .list()
       .filter((character) => character.name !== name)
@@ -822,7 +822,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
 
   /** 角色级串行：同一角色同时只允许一个 turn；新的唤醒进入角色自己的 FIFO 队列。 */
   const runningCharacters = new Set<string>();
-  const roleQueues = new Map<string, Array<() => Promise<void>>>();
+  const characterQueues = new Map<string, Array<() => Promise<void>>>();
   const pendingReplies = new Map<string, {
     from: string;
     resolve: (text: string) => void;
@@ -831,7 +831,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
   }>();
   const PENDING_REPLY_TIMEOUT_MS = 60_000;
 
-  interface RoleInboxEntry {
+  interface CharacterInboxEntry {
     id: string;
     from: string;
     to: string;
@@ -839,17 +839,17 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
     createdAt: string;
   }
 
-  function roleInboxPath(name: string): string {
-    return join(roleRuntimeDirectoryOf(join(options.rootDirectory, name)), ROLE_RUNTIME_FILES.inbox);
+  function characterInboxPath(name: string): string {
+    return join(characterRuntimeDirectoryOf(join(options.rootDirectory, name)), CHARACTER_RUNTIME_FILES.inbox);
   }
 
-  function readRoleInbox(name: string): RoleInboxEntry[] {
-    const path = roleInboxPath(name);
+  function readCharacterInbox(name: string): CharacterInboxEntry[] {
+    const path = characterInboxPath(name);
     if (!existsSync(path)) return [];
     try {
       const raw = JSON.parse(readFileSync(path, "utf8"));
       if (!Array.isArray(raw)) return [];
-      return raw.filter((entry): entry is RoleInboxEntry =>
+      return raw.filter((entry): entry is CharacterInboxEntry =>
         typeof entry === "object" && entry !== null
         && typeof entry.id === "string"
         && typeof entry.from === "string"
@@ -861,26 +861,26 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
     }
   }
 
-  function writeRoleInbox(name: string, entries: RoleInboxEntry[]): void {
-    const path = roleInboxPath(name);
+  function writeCharacterInbox(name: string, entries: CharacterInboxEntry[]): void {
+    const path = characterInboxPath(name);
     mkdirSync(dirname(path), { recursive: true });
     writeFileAtomically(path, `${JSON.stringify(entries, null, 2)}\n`);
   }
 
-  function appendRoleInbox(entry: RoleInboxEntry): void {
-    const entries = readRoleInbox(entry.to);
+  function appendCharacterInbox(entry: CharacterInboxEntry): void {
+    const entries = readCharacterInbox(entry.to);
     if (entries.some((item) => item.id === entry.id)) return;
     entries.push(entry);
-    writeRoleInbox(entry.to, entries);
+    writeCharacterInbox(entry.to, entries);
   }
 
-  function removeRoleInboxEntry(name: string, id: string): void {
-    const entries = readRoleInbox(name);
+  function removeCharacterInboxEntry(name: string, id: string): void {
+    const entries = readCharacterInbox(name);
     const remaining = entries.filter((entry) => entry.id !== id);
-    if (remaining.length !== entries.length) writeRoleInbox(name, remaining);
+    if (remaining.length !== entries.length) writeCharacterInbox(name, remaining);
   }
 
-  function roleSenderOfMessage(text: string): string | undefined {
+  function characterSenderOfMessage(text: string): string | undefined {
     const match = /^\[来自 (.+?) 的消息\]/.exec(text);
     return match?.[1];
   }
@@ -914,21 +914,21 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
           reject(error);
         } finally {
           runningCharacters.delete(name);
-          const queue = roleQueues.get(name);
+          const queue = characterQueues.get(name);
           const next = queue?.shift();
           if (next) {
             void next();
           } else {
-            roleQueues.delete(name);
+            characterQueues.delete(name);
           }
         }
       };
-      const queue = roleQueues.get(name) ?? [];
+      const queue = characterQueues.get(name) ?? [];
       if (!runningCharacters.has(name) && queue.length === 0) {
         void run();
       } else {
         queue.push(run);
-        roleQueues.set(name, queue);
+        characterQueues.set(name, queue);
       }
     });
   }
@@ -942,7 +942,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
         turnId,
         at: options.clock.now(),
         kind: call.kind,
-        lane: "role",
+        lane: "character",
         ...(resolution.resolved?.provider ? { provider: resolution.resolved.provider } : {}),
         ...(resolution.resolved?.model ? { model: resolution.resolved.model } : {}),
         modelParams: modelParamsOf(name),
@@ -975,7 +975,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
   /** 工具循环的生成器：工具服务在装配完成后才存在，所以走引用。 */
   function snapshotDirectoryOf(name: string, turnId: string): string | null {
     return options.contextSnapshots === true
-      ? join(roleRuntimeDirectoryOf(join(options.rootDirectory, name)), ROLE_RUNTIME_FILES.contextSnapshots, turnId)
+      ? join(characterRuntimeDirectoryOf(join(options.rootDirectory, name)), CHARACTER_RUNTIME_FILES.contextSnapshots, turnId)
       : null;
   }
 
@@ -1084,7 +1084,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
         turnId,
         at: options.clock.now(),
         kind: call.kind,
-        lane: "role",
+        lane: "character",
             ...(resolution.resolved?.provider ? { provider: resolution.resolved.provider } : {}),
             ...(resolution.resolved?.model ? { model: resolution.resolved.model } : {}),
             modelParams,
@@ -1391,7 +1391,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
   }
 
   /** 跑一条已经落进历史、但上一轮没有完成的角色消息唤醒。调用方必须持有角色锁。 */
-  async function recoverRoleMessageLocked(name: string, sender: string): Promise<{ reply: string }> {
+  async function recoverCharacterMessageLocked(name: string, sender: string): Promise<{ reply: string }> {
     const target = experienceOf(name);
     const controller = new AbortController();
     activeTurns.set(name, controller);
@@ -1409,7 +1409,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
   }
 
   /** 跑一条还只在持久收件箱里、尚未进入历史的角色消息。调用方必须持有角色锁。 */
-  async function runRoleMessageTurnLocked(
+  async function runCharacterMessageTurnLocked(
     name: string,
     sender: string,
     text: string,
@@ -1438,16 +1438,16 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
 
     // 先恢复持久收件箱。消息 ID 已经进入历史的，不再重复投递；未进入历史的才补跑。
     for (const character of reader.list()) {
-      for (const entry of readRoleInbox(character.name)) {
+      for (const entry of readCharacterInbox(character.name)) {
         try {
           if (historyHasDeliveryId(entry.to, entry.id)) {
-            removeRoleInboxEntry(entry.to, entry.id);
+            removeCharacterInboxEntry(entry.to, entry.id);
             continue;
           }
           await withCharacterLock(entry.to, async () => {
             if (haltOf(entry.to).halted) throw new Error(`角色 ${entry.to} 已叫停`);
-            await runRoleMessageTurnLocked(entry.to, entry.from, entry.text, entry.id);
-            removeRoleInboxEntry(entry.to, entry.id);
+            await runCharacterMessageTurnLocked(entry.to, entry.from, entry.text, entry.id);
+            removeCharacterInboxEntry(entry.to, entry.id);
           });
           results.push({ character: entry.to });
         } catch (error) {
@@ -1461,11 +1461,11 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       const last = history[history.length - 1];
       if (!last || last.role !== "user") continue;
       try {
-        const sender = roleSenderOfMessage(last.text);
+        const sender = characterSenderOfMessage(last.text);
         const outcome = sender
           ? await withCharacterLock(character.name, async () => {
               if (haltOf(character.name).halted) throw new Error(`角色 ${character.name} 已叫停`);
-              return recoverRoleMessageLocked(character.name, sender);
+              return recoverCharacterMessageLocked(character.name, sender);
             })
           : await wake(character.name);
         results.push({ character: character.name, reply: outcome.reply });
@@ -1484,7 +1484,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       existing.reject(new Error(`发送方 ${input.from} 已有一条等待 ${existing.from} 的回复`));
     }
     const deliveryId = randomUUID();
-    appendRoleInbox({
+    appendCharacterInbox({
       id: deliveryId,
       from: input.from,
       to: input.to,
@@ -1503,8 +1503,8 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
     });
     void withCharacterLock(input.to, async () => {
       if (haltOf(input.to).halted) throw new Error(`角色 ${input.to} 已叫停`);
-      await runRoleMessageTurnLocked(input.to, input.from, input.text, deliveryId);
-      removeRoleInboxEntry(input.to, deliveryId);
+      await runCharacterMessageTurnLocked(input.to, input.from, input.text, deliveryId);
+      removeCharacterInboxEntry(input.to, deliveryId);
       const current = pendingReplies.get(input.from);
       if (current?.from === input.to) {
         pendingReplies.delete(input.from);
@@ -2056,7 +2056,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       // 这样界面上一建角色就能看到完整的「常驻」工具排版，而不是等第一轮对话。
       if (created.created) {
         forgetCharacter(name);
-        clearRoleRuntime(name);
+        clearCharacterRuntime(name);
         try {
           experienceOf(name).persistView();
         } catch {
@@ -2288,7 +2288,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
           videos: profile.capabilities.input.includes("video"),
         };
       },
-      resolveReference: (kind: "file" | "role", value: string) => {
+    resolveReference: (kind: "file" | "character", value: string) => {
         if (kind === "file") {
           try {
             const absolute = resolveInsideRoot(currentWorkspace(), value);
@@ -2403,7 +2403,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       // 同 create_character：新建就把视图渲染完整（含「常驻」工具段）。
       if (created.created) {
         forgetCharacter(name);
-        clearRoleRuntime(name);
+        clearCharacterRuntime(name);
         try {
           experienceOf(name).persistView();
         } catch {

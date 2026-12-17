@@ -189,7 +189,7 @@ function runClient(historyMessages?: any[], experienceMarkdown?: string, search 
     "/api/references?q=": {
       references: [
         { kind: "file", value: "README.md", label: "README.md" },
-        { kind: "role", value: "测试A", label: "测试A" },
+    { kind: "character", value: "测试A", label: "测试A" },
       ],
     },
     "/api/search?q=%E4%BD%A0%E5%A5%BD": { results: [{ character: "测试A", role: "user", id: 0, text: "你好" }] },
@@ -887,7 +887,7 @@ test("客户端：@ 引用菜单列出文件与角色", async () => {
   const items = await lastSandbox.window.Jardias.hooks.chat.previewReferences("");
   assert.equal(items.length, 2);
   assert.equal(items[0].kind, "file");
-  assert.equal(items[1].kind, "role");
+  assert.equal(items[1].kind, "character");
   const text = textOf(elements.get("reference-menu"));
   assert.match(text, /README\.md/);
   assert.match(text, /测试A/);

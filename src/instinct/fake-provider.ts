@@ -44,7 +44,7 @@ function defaultOutput(request: InstinctProviderRequest): unknown {
   switch (request.capability) {
     case "address-gate": {
       const input = request.input as AddressGateInput;
-      const mentionsRole = input.text.includes(request.role) || input.text.includes("@");
+      const mentionsRole = input.text.includes(request.character) || input.text.includes("@");
       return mentionsRole;
     }
     case "step-done":

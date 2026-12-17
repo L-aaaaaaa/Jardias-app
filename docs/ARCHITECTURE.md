@@ -2,15 +2,15 @@
 
 Jardias treats the model context as a persistent object instead of a value
 assembled from scratch for every request. The central object is the
-**experience document**; a role and its turns give the document a stable owner
+**experience document**; a character and its turns give the document a stable owner
 and a time axis.
 
 ## Core objects
 
-- **Role / character** — a directory under `character_data/`. A role owns an
+- **Character** — a directory under `character_data/`. A character owns an
   identity, an experience document, history, summaries, usage and runtime
   settings.
-- **Turn** — one unit of work on a role. A turn may contain several model calls
+- **Turn** — one unit of work on a character. A turn may contain several model calls
   and tool rounds. Turns are journaled so an interrupted run can be recovered.
 - **Experience document** — the single context entry point passed to the model.
   It is intentionally small: permanent tools plus the message blocks for the
@@ -41,11 +41,11 @@ have its own policy and the stable prefix can be reused.
 
 The application boundary is `src/app.ts`. A turn flows through:
 
-1. the role's loop (`src/weaver/` and `src/tool/`);
+1. the character's loop (`src/weaver/` and `src/tool/`);
 2. provider adapters in `src/ipu/`;
 3. tool execution with approval and path checks;
 4. experience document updates (`src/experience/`);
-5. persistence under the role directory.
+5. persistence under the character directory.
 
 The runtime is intentionally local-first. HTTP uses `node:http`; the web shell
 is served from `src/server/static`. There is no required build step in a
@@ -71,9 +71,9 @@ The default state lives next to the process working directory:
 
 | path | contents |
 |---|---|
-| `character_data/<role>/` | identity, experience document, history, summaries |
-| `runtime/<role-root>/<role>/` | host-side state, usage, call records, caches and context snapshots |
-| `workspace/` | files the role's tools may read or write |
+| `character_data/<character>/` | identity, experience document, history, summaries |
+| `runtime/<character-root>/<character>/` | host-side state, usage, call records, caches and context snapshots |
+| `workspace/` | files the character's tools may read or write |
 | `library/` | user-supplied reference attachments, content-addressed |
 | `ui_state/` | preferences, approvals, jobs, credentials/connection state, local tokens |
 | `shice/` | scheduled tasks |

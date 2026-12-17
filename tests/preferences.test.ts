@@ -209,23 +209,23 @@ test("偏好接口：GET 默认、PUT 保存、非法值 400", async () => {
     });
     assert.equal(bad.status, 400);
 
-    const rolePath = `${server.url}/api/preferences?character=${encodeURIComponent("角色A")}`;
-    const putRole = await fetch(rolePath, {
+    const characterPath = `${server.url}/api/preferences?character=${encodeURIComponent("角色A")}`;
+    const putCharacter = await fetch(characterPath, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ theme: "light" }),
     });
-    assert.equal(putRole.status, 200);
-    const role = await (await fetch(rolePath)).json();
-    assert.equal(role.preferences.theme, "light");
-    assert.equal(role.layers.global.theme, "dark");
+    assert.equal(putCharacter.status, 200);
+    const character = await (await fetch(characterPath)).json();
+    assert.equal(character.preferences.theme, "light");
+    assert.equal(character.layers.global.theme, "dark");
     const globalAgain = await (await fetch(`${server.url}/api/preferences`)).json();
     assert.equal(globalAgain.preferences.theme, "dark", "角色覆盖不影响全局");
 
-    const removed = await fetch(`${rolePath}&key=theme`, { method: "DELETE" });
+    const removed = await fetch(`${characterPath}&key=theme`, { method: "DELETE" });
     assert.equal(removed.status, 200);
-    const roleAfter = await (await fetch(rolePath)).json();
-    assert.equal(roleAfter.preferences.theme, "dark", "删除覆盖后回到全局");
+    const characterAfter = await (await fetch(characterPath)).json();
+    assert.equal(characterAfter.preferences.theme, "dark", "删除覆盖后回到全局");
   } finally {
     await server.close();
   }

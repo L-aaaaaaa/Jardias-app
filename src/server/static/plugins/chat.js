@@ -223,10 +223,10 @@
           const button = document.createElement("button");
           button.type = "button";
           button.className = "command-item";
-          button.textContent = `${item.kind === "role" ? "@" : "📄 "}${item.label}`;
+            button.textContent = `${item.kind === "character" ? "@" : "📄 "}${item.label}`;
           button.addEventListener("click", () => {
             const token = referenceTokenBeforeCaret();
-            const insert = `@${item.kind === "role" ? "role" : "file"}:${item.value} `;
+          const insert = `@${item.kind === "character" ? "character" : "file"}:${item.value} `;
             if (token) {
               input.value = `${input.value.slice(0, token.start)}${insert}${input.value.slice(token.caret)}`;
             } else {

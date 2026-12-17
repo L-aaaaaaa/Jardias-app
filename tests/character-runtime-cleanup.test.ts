@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createSteppingClock } from "../src/common/clock.ts";
-import { roleRuntimeDirectoryOf } from "../src/character/role-paths.ts";
+import { characterRuntimeDirectoryOf } from "../src/character/character-paths.ts";
 import { DEFAULT_POLICY } from "../src/data-shape/config.ts";
 import type { IPU } from "../src/ipu/ipu.ts";
 import { createCharacterHost } from "../src/server/host.ts";
@@ -31,7 +31,7 @@ function createHost() {
 test("新建同名角色时不继承上一任的运行时数据", () => {
   const { root, host } = createHost();
   host.createCharacter({ name: "复用角色", systemPrompt: "你是复用角色。" });
-  const runtime = roleRuntimeDirectoryOf(join(root, "复用角色"));
+  const runtime = characterRuntimeDirectoryOf(join(root, "复用角色"));
   mkdirSync(runtime, { recursive: true });
   writeFileSync(join(runtime, "usage.json"), '{"turns":99}\n', "utf8");
   writeFileSync(join(runtime, "calls.jsonl"), '{"at":"2026-12-01 00:00:00"}\n', "utf8");
@@ -46,7 +46,7 @@ test("新建同名角色时不继承上一任的运行时数据", () => {
 test("重置角色时清空运行时数据", () => {
   const { root, host } = createHost();
   host.createCharacter({ name: "重置角色", systemPrompt: "你是重置角色。" });
-  const runtime = roleRuntimeDirectoryOf(join(root, "重置角色"));
+  const runtime = characterRuntimeDirectoryOf(join(root, "重置角色"));
   mkdirSync(runtime, { recursive: true });
   writeFileSync(join(runtime, "usage.json"), '{"turns":99}\n', "utf8");
 

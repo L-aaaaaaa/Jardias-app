@@ -7,7 +7,7 @@ import { createSteppingClock } from "../src/common/clock.ts";
 import { DEFAULT_POLICY } from "../src/data-shape/config.ts";
 import type { IPU, IPUToolRequest, IPUToolResult } from "../src/ipu/ipu.ts";
 import { createCharacterHost } from "../src/server/host.ts";
-import { roleRuntimePathOf } from "../src/character/role-paths.ts";
+import { characterRuntimePathOf } from "../src/character/character-paths.ts";
 
 /** 取 `<!--_msg_N_-->` 到下一块之间的内容。 */
 function blockOf(markdown: string, index: number): string {
@@ -73,7 +73,7 @@ test("load_tools：目录在块 0，加载后的定义进块 2「临时工具」
   assert.equal(blockOf(afterMarkdown, 0), beforeSystem, "目录是静态的，加载后不变");
 
   // 落盘的调用记录里，两轮的 toolsHash 必须一致（缓存前缀没变）
-  const hashes = readFileSync(roleRuntimePathOf(join(root, "尾部工具角色"), "calls.jsonl"), "utf8")
+  const hashes = readFileSync(characterRuntimePathOf(join(root, "尾部工具角色"), "calls.jsonl"), "utf8")
     .split("\n")
     .filter((line) => line.trim().length > 0)
     .map((line) => JSON.parse(line) as { contextDigest?: { toolsHash?: string } })

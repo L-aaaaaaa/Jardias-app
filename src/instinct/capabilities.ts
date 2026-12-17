@@ -47,7 +47,7 @@ interface CapabilitySpec<I, O> {
   validateInput(input: unknown): InstinctValidation<I>;
   validateOutput(output: unknown, input: I): InstinctValidation<O>;
   outputSchema(input: I): Record<string, unknown>;
-  instructions(context: { role: string; input: I }): string;
+  instructions(context: { character: string; input: I }): string;
 }
 
 function defineCapability<I, O>(spec: CapabilitySpec<I, O>): InstinctCapabilityDefinition {
@@ -57,15 +57,15 @@ function defineCapability<I, O>(spec: CapabilitySpec<I, O>): InstinctCapabilityD
     validateInput: spec.validateInput,
     validateOutput: (output, input) => spec.validateOutput(output, input as I),
     outputSchema: (input) => spec.outputSchema(input as I),
-    instructions: (context) => spec.instructions({ role: context.role, input: context.input as I }),
+    instructions: (context) => spec.instructions({ character: context.character, input: context.input as I }),
   };
 }
 
-function decisionInstructions(role: string, task: string): string {
+function decisionInstructions(character: string, task: string): string {
   return [
     "你是佳递叶思直觉层的能力服务：只做一次有界判断，不做自由对话，不调用工具，不执行动作，也不审批动作。",
     "不要使用角色经验文档或历史，只根据本次输入判断。",
-    `当前角色：${role}。`,
+    `当前角色：${character}。`,
     task,
     "只输出一个符合给定 JSON Schema 的 JSON 值；不要 Markdown 代码块，不要任何解释或前后缀文字。",
   ].join("\n");
@@ -112,9 +112,9 @@ const addressGate = defineCapability<AddressGateInput, boolean>({
       ],
     };
   },
-  instructions({ role }) {
+  instructions({ character }) {
     return decisionInstructions(
-      role,
+      character,
       [
         "任务：判断输入 JSON 的 text 是否在称呼/指向当前角色，而不是在跟其他角色说话或自言自语。",
         "context 是可选字段，表示最近上下文。只返回 true/false 或 {addressed: boolean}。",
@@ -140,9 +140,9 @@ const stepDone = defineCapability<StepDoneInput, boolean>({
   outputSchema() {
     return { type: "boolean" };
   },
-  instructions({ role }) {
+  instructions({ character }) {
     return decisionInstructions(
-      role,
+      character,
       "任务：根据输入 JSON 的 observation 判断 step 是否已经完成，只返回 true 或 false。",
     );
   },
@@ -201,9 +201,9 @@ const pointerGrounding = defineCapability<PointerGroundingInput, PointerGroundin
       additionalProperties: false,
     };
   },
-  instructions({ role }) {
+  instructions({ character }) {
     return decisionInstructions(
-      role,
+      character,
       [
         "任务：在输入 JSON 的 image 里定位 target 所指对象的中心点，返回 {x, y}。",
         "输入带了 width/height 时坐标是像素值；否则坐标是 0..1 归一化值。",
@@ -241,9 +241,9 @@ const classifyUtterance = defineCapability<ClassifyUtteranceInput, string>({
   outputSchema(input) {
     return { type: "string", enum: [...input.labels] };
   },
-  instructions({ role }) {
+  instructions({ character }) {
     return decisionInstructions(
-      role,
+      character,
       [
         "任务：把输入 JSON 的 text 分类到 labels 中的一个，只能原样返回一个标签字符串。",
         "labels 是调用方提供的可选标签。",

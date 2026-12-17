@@ -12,7 +12,7 @@
 import { basename, dirname, join, resolve } from "node:path";
 
 /** 角色本体的文件名；这些文件是迁移角色时要携带的数据。 */
-export const ROLE_DATA_FILES = {
+export const CHARACTER_DATA_FILES = {
   config: "config.json",
   history: "history.json",
   experience: "experience.md",
@@ -22,7 +22,7 @@ export const ROLE_DATA_FILES = {
 } as const;
 
 /** 宿主状态的文件名；这些文件不进角色目录。 */
-export const ROLE_RUNTIME_FILES = {
+export const CHARACTER_RUNTIME_FILES = {
   runtime: "runtime.json",
   state: "state.json",
   usage: "usage.json",
@@ -35,20 +35,20 @@ export const ROLE_RUNTIME_FILES = {
 } as const;
 
 /** 角色数据根目录的兄弟 runtime 根目录（按角色根目录名隔离）。 */
-export function roleRuntimeRootOfCharacterRoot(characterRoot: string): string {
+export function characterRuntimeRootOfCharacterRoot(characterRoot: string): string {
   const absolute = resolve(characterRoot);
   return join(dirname(absolute), "runtime", basename(absolute));
 }
 
 /** 某个角色目录对应的宿主 runtime 目录。 */
-export function roleRuntimeDirectoryOf(characterDirectory: string): string {
+export function characterRuntimeDirectoryOf(characterDirectory: string): string {
   const absolute = resolve(characterDirectory);
-  const roleName = basename(absolute);
+  const characterName = basename(absolute);
   const characterRoot = dirname(absolute);
-  return join(roleRuntimeRootOfCharacterRoot(characterRoot), roleName);
+  return join(characterRuntimeRootOfCharacterRoot(characterRoot), characterName);
 }
 
 /** 某个角色目录对应的宿主 runtime 文件。 */
-export function roleRuntimePathOf(characterDirectory: string, relativePath: string): string {
-  return join(roleRuntimeDirectoryOf(characterDirectory), relativePath);
+export function characterRuntimePathOf(characterDirectory: string, relativePath: string): string {
+  return join(characterRuntimeDirectoryOf(characterDirectory), relativePath);
 }

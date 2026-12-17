@@ -102,9 +102,9 @@ export interface ChatServiceOptions {
   mediaLimits?: MediaLimits;
   /** 降级与卸载要留痕；不给就只返回占位文本。 */
   logger?: import("../common/logger.ts").Logger;
-  /** @file / @role 引用解析：返回给模型的上下文文本，或明确的错误。 */
+  /** @file / @character 引用解析：返回给模型的上下文文本，或明确的错误。 */
   resolveReference?: (
-    kind: "file" | "role",
+    kind: "file" | "character",
     value: string,
   ) => { ok: true; text: string } | { ok: false; error: string };
   ipu?: IPU;
@@ -439,8 +439,8 @@ export function createChatService(options: ChatServiceOptions): ChatService {
         })),
       ];
       const referenceNotes: string[] = [];
-      for (const match of input.text.matchAll(/@(file|role):([^\s@]+)/g)) {
-        const kind = match[1] as "file" | "role";
+      for (const match of input.text.matchAll(/@(file|character):([^\s@]+)/g)) {
+        const kind = match[1] as "file" | "character";
         const value = match[2];
         const resolved = options.resolveReference?.(kind, value);
         if (!resolved) continue;

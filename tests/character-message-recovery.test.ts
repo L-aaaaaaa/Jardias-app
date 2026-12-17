@@ -7,10 +7,10 @@ import { createSteppingClock } from "../src/common/clock.ts";
 import { DEFAULT_POLICY } from "../src/data-shape/config.ts";
 import type { IPU } from "../src/ipu/ipu.ts";
 import { createCharacterHost } from "../src/server/host.ts";
-import { ROLE_RUNTIME_FILES, roleRuntimeDirectoryOf } from "../src/character/role-paths.ts";
+import { CHARACTER_RUNTIME_FILES, characterRuntimeDirectoryOf } from "../src/character/character-paths.ts";
 
 test("重启恢复：已落历史的角色消息不重复投递，收件箱条目被清理", async () => {
-  const root = mkdtempSync(join(tmpdir(), "jardias3-role-recovery-"));
+  const root = mkdtempSync(join(tmpdir(), "jardias3-character-recovery-"));
   const clock = createSteppingClock("2026-12-17 21:00:00");
   const failingIpu: IPU = {
     async complete() {
@@ -74,7 +74,7 @@ test("重启恢复：已落历史的角色消息不重复投递，收件箱条�
 });
 
 test("重启恢复：只存在于收件箱的角色消息会补跑并移出收件箱", async () => {
-  const root = mkdtempSync(join(tmpdir(), "jardias3-role-inbox-"));
+  const root = mkdtempSync(join(tmpdir(), "jardias3-character-inbox-"));
   const clock = createSteppingClock("2026-12-17 21:00:00");
   const quietIpu: IPU = {
     async complete() {
@@ -92,10 +92,10 @@ test("重启恢复：只存在于收件箱的角色消息会补跑并移出收�
   first.createCharacter({ name: "甲", systemPrompt: "你是甲。" });
   first.createCharacter({ name: "乙", systemPrompt: "你是乙。" });
 
-  const inboxDirectory = roleRuntimeDirectoryOf(join(root, "乙"));
+  const inboxDirectory = characterRuntimeDirectoryOf(join(root, "乙"));
   mkdirSync(inboxDirectory, { recursive: true });
   writeFileSync(
-    join(inboxDirectory, ROLE_RUNTIME_FILES.inbox),
+    join(inboxDirectory, CHARACTER_RUNTIME_FILES.inbox),
     `${JSON.stringify([{ id: "recover-1", from: "甲", to: "乙", text: "排队中重启", createdAt: clock.now() }], null, 2)}\n`,
     "utf8",
   );

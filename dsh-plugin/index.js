@@ -16,7 +16,7 @@ const CORE = {
   config: new URL("../src/config/ipu-config.ts", import.meta.url).href,
   ipuFile: fileURLToPath(new URL("../ipu_config.json", import.meta.url)),
   echo: new URL("../src/ipu/echo-ipu.ts", import.meta.url).href,
-  migrate: new URL("../src/character/migrate-role-runtime.ts", import.meta.url).href,
+  migrate: new URL("../src/character/migrate-character-runtime.ts", import.meta.url).href,
 };
 
 let loaded = null;
@@ -38,7 +38,7 @@ async function core() {
     loadIPUConfig: configModule.loadIPUConfig,
     createIPUFromConfig: configModule.createIPUFromConfig,
     createEchoIPU: echoModule.createEchoIPU,
-    migrateRoleRuntimeData: migrateModule.migrateRoleRuntimeData,
+    migrateCharacterRuntimeData: migrateModule.migrateCharacterRuntimeData,
   };
   return loaded;
 }
@@ -110,9 +110,9 @@ async function hostFor(config) {
     loadIPUConfig,
     createIPUFromConfig,
     createEchoIPU,
-    migrateRoleRuntimeData,
+    migrateCharacterRuntimeData,
   } = await core();
-  migrateRoleRuntimeData(rootDirectory);
+  migrateCharacterRuntimeData(rootDirectory);
   let ipu;
   let runtime;
   let catalog = [];

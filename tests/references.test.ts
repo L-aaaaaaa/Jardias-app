@@ -51,11 +51,11 @@ test("@引用：文件内容进上下文，引用不存在的文件直接拒绝"
 
 test("@引用：角色引用与接口列表", async () => {
   const { chat, calls } = createChatFixture((kind, value) =>
-    kind === "role" && value === "乙"
+      kind === "character" && value === "乙"
       ? { ok: true, text: "[引用角色：乙（同事）]" }
       : { ok: false, error: "没有" },
   );
-  await chat.send({ name: "甲", text: "问问 @role:乙" });
+  await chat.send({ name: "甲", text: "问问 @character:乙" });
   assert.ok((calls[0].mediaNotes ?? []).some((note) => note.includes("[引用角色：乙")));
 
   const root = mkdtempSync(join(tmpdir(), "jardias3-references-"));
@@ -75,7 +75,7 @@ test("@引用：角色引用与接口列表", async () => {
   try {
     const all = await (await fetch(`${server.url}/api/references`)).json();
     assert.ok(all.references.some((item: { kind: string; value: string }) => item.kind === "file" && item.value === "note.md"));
-    assert.ok(all.references.some((item: { kind: string; value: string }) => item.kind === "role" && item.value === "乙"));
+  assert.ok(all.references.some((item: { kind: string; value: string }) => item.kind === "character" && item.value === "乙"));
     const filtered = await (await fetch(`${server.url}/api/references?q=note`)).json();
     assert.deepEqual(filtered.references.map((item: { value: string }) => item.value), ["note.md"]);
   } finally {

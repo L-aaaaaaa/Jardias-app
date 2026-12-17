@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { writeFileAtomically } from "../common/atomic-write.ts";
-import { ROLE_DATA_FILES } from "./role-paths.ts";
+import { CHARACTER_DATA_FILES } from "./character-paths.ts";
 
 export interface CharacterIdentityConfig {
   /** 用户写的身份正文，可含 #{characterName} 占位符。 */
@@ -41,7 +41,7 @@ export interface CharacterRuntimeConfig {
 }
 
 export function characterConfigPath(characterDirectory: string): string {
-  return join(characterDirectory, ROLE_DATA_FILES.config);
+  return join(characterDirectory, CHARACTER_DATA_FILES.config);
 }
 
 export function readCharacterConfig(characterDirectory: string): CharacterConfig | null {
