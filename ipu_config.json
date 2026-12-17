@@ -1,0 +1,405 @@
+{
+  "version": 1,
+  "providers": [
+    {
+      "name": "deepseek",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "base_url": "https://api.deepseek.com",
+      "thinking_mode": "toggle",
+      "ipus": {
+        "v4-flash": {
+          "id": "deepseek-flash",
+          "displayName": "DeepSeek-V4.1-Flash",
+          "aliases": [
+            "deepseek-v4-flash"
+          ],
+          "capabilities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "tools": "native",
+            "thinking": "toggle",
+            "structuredOutput": "native",
+            "usage": "tokens+cache",
+            "protocols": [
+              "openai-chat"
+            ],
+            "prefixCompletion": true,
+            "fim": true,
+            "parallelToolCalls": false,
+            "builtinTools": [],
+            "safety": false
+          },
+          "caps": [
+            "text",
+            "tool_call",
+            "thinking",
+            "vision",
+            "fast"
+          ],
+          "limits": {
+            "contextTokens": 1048576,
+            "maxOutputTokens": 384000
+          },
+          "pricing": {
+            "inputPerMillion": 0.15,
+            "cachedInputPerMillion": 0.003,
+            "outputPerMillion": 0.6,
+            "currency": "USD"
+          }
+        },
+        "v4-pro": {
+          "id": "deepseek-v4-pro",
+          "displayName": "DeepSeek-V4-Pro",
+          "capabilities": {
+            "input": [
+              "text"
+            ],
+            "tools": "native",
+            "thinking": "toggle",
+            "structuredOutput": "native",
+            "usage": "tokens+cache",
+            "protocols": [
+              "openai-chat"
+            ],
+            "prefixCompletion": true,
+            "fim": true,
+            "parallelToolCalls": false,
+            "builtinTools": [],
+            "safety": false
+          },
+          "caps": [
+            "text",
+            "tool_call",
+            "thinking"
+          ],
+          "limits": {
+            "contextTokens": 1048576,
+            "maxOutputTokens": 384000
+          },
+          "pricing": {
+            "inputPerMillion": 0.66,
+            "cachedInputPerMillion": 0.022,
+            "outputPerMillion": 1.98,
+            "currency": "USD"
+          }
+        }
+      }
+    },
+    {
+      "name": "dashscope",
+      "api_key_env": "DASHSCOPE_API_KEY",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "thinking_mode": "enable",
+      "ipus": {
+        "qwen-plus": {
+          "id": "qwen-plus",
+          "caps": [
+            "text",
+            "tool_call"
+          ]
+        },
+        "qwen-max": {
+          "id": "qwen-max",
+          "caps": [
+            "text",
+            "tool_call",
+            "vision"
+          ]
+        }
+      }
+    },
+    {
+      "name": "minimax",
+      "api_key_env": "MINIMAX_API_KEY",
+      "base_url": "https://api.minimax.cn/v1",
+      "thinking_mode": "effort",
+      "ipus": {
+        "M4": {
+          "id": "MiniMax-M4",
+          "displayName": "MiniMax-M4",
+          "aliases": [
+            "minimax-m4"
+          ],
+          "thinking_mode": "effort",
+          "caps": [
+            "text",
+            "tool_call",
+            "thinking",
+            "vision",
+            "long_context"
+          ],
+          "capabilities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "tools": "native",
+            "thinking": "always",
+            "structuredOutput": "none",
+            "usage": "tokens+cache",
+            "protocols": [
+              "openai-chat",
+              "openai-responses",
+              "anthropic"
+            ],
+            "builtinTools": [
+              "web_search"
+            ],
+            "samplingFixed": true
+          },
+          "limits": {
+            "contextTokens": 1000000,
+            "contextTokensOptions": [
+              400000,
+              1000000
+            ]
+          },
+          "reasoningEfforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "medium",
+              "name": "Medium"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "xhigh",
+              "name": "Extra high"
+            },
+            {
+              "id": "max",
+              "name": "Max",
+              "default": true
+            }
+          ]
+        },
+        "M3.1-flash": {
+          "id": "MiniMax-M3.1-Flash",
+          "displayName": "MiniMax-M3.1-Flash",
+          "aliases": [
+            "minimax-m31-flash"
+          ],
+          "thinking_mode": "effort",
+          "caps": [
+            "text",
+            "tool_call",
+            "thinking",
+            "vision",
+            "long_context"
+          ],
+          "capabilities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "tools": "native",
+            "thinking": "always",
+            "structuredOutput": "none",
+            "usage": "tokens+cache",
+            "protocols": [
+              "openai-chat",
+              "openai-responses",
+              "anthropic"
+            ],
+            "builtinTools": [
+              "web_search"
+            ],
+            "samplingFixed": true
+          },
+          "limits": {
+            "contextTokens": 1000000,
+            "contextTokensOptions": [
+              512000,
+              1000000
+            ]
+          },
+          "reasoningEfforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "medium",
+              "name": "Medium"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "xhigh",
+              "name": "Extra high"
+            },
+            {
+              "id": "max",
+              "name": "Max",
+              "default": true
+            }
+          ]
+        },
+        "M3": {
+          "id": "MiniMax-M3",
+          "displayName": "MiniMax-M3",
+          "aliases": [
+            "minimax-m3"
+          ],
+          "thinking_mode": "effort",
+          "caps": [
+            "text",
+            "tool_call",
+            "thinking",
+            "vision",
+            "long_context"
+          ],
+          "capabilities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "tools": "native",
+            "thinking": "toggle",
+            "structuredOutput": "none",
+            "usage": "tokens+cache",
+            "protocols": [
+              "openai-chat",
+              "openai-responses",
+              "anthropic"
+            ],
+            "builtinTools": [
+              "web_search"
+            ],
+            "samplingFixed": true
+          },
+          "limits": {
+            "contextTokens": 1000000
+          }
+        },
+        "M4-anthropic": {
+          "id": "MiniMax-M4",
+          "displayName": "MiniMax-M4 (Anthropic)",
+          "aliases": [
+            "minimax-m4-anthropic"
+          ],
+          "base_url": "https://api.minimax.cn/anthropic",
+          "protocol": "anthropic",
+          "thinking_mode": "effort",
+          "capabilities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "tools": "native",
+            "thinking": "always",
+            "structuredOutput": "none",
+            "usage": "tokens+cache",
+            "protocols": [
+              "anthropic"
+            ],
+            "builtinTools": [
+              "web_search"
+            ],
+            "samplingFixed": true
+          },
+          "limits": {
+            "contextTokens": 1000000,
+            "contextTokensOptions": [
+              400000,
+              1000000
+            ]
+          },
+          "reasoningEfforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "medium",
+              "name": "Medium"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "xhigh",
+              "name": "Extra high"
+            },
+            {
+              "id": "max",
+              "name": "Max",
+              "default": true
+            }
+          ]
+        },
+        "M4-responses": {
+          "id": "MiniMax-M4",
+          "displayName": "MiniMax-M4 (Responses)",
+          "aliases": [
+            "minimax-m4-responses"
+          ],
+          "protocol": "openai-responses",
+          "thinking_mode": "effort",
+          "capabilities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "tools": "native",
+            "thinking": "always",
+            "structuredOutput": "none",
+            "usage": "tokens+cache",
+            "protocols": [
+              "openai-responses"
+            ],
+            "builtinTools": [
+              "web_search"
+            ],
+            "samplingFixed": true
+          },
+          "limits": {
+            "contextTokens": 1000000,
+            "contextTokensOptions": [
+              400000,
+              1000000
+            ]
+          },
+          "reasoningEfforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "medium",
+              "name": "Medium"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "xhigh",
+              "name": "Extra high"
+            },
+            {
+              "id": "max",
+              "name": "Max",
+              "default": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

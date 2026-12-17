@@ -1,0 +1,24 @@
+{
+  "name": "@local/dj-market",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "DJ市场：DSH 市场插件接进佳递叶思的适配层——补主题变量、模块表、客户端服务与事件桥。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg"],
+  "engines": { "dsh": "^0.2.3-alpha.3" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "adapter": true
+    }
+  }
+}

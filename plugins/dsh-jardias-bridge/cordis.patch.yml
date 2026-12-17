@@ -1,0 +1,6 @@
+- insert:
+    - id: jardias-bridge
+      name: '@local/dsh-jardias-bridge'
+      # 默认读取 JARDIAS_ROOT（未设置时用当前工作目录）：
+      # tokenFile = <root>/ui_state/rsi/bridge.token，cwd = <root>
+

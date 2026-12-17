@@ -1,0 +1,8 @@
+{
+  "meta": {
+    "title": "DJ market",
+    "description": "Compatibility layer that lets DSH market plugins run inside Jardias: theme tokens, module table, client services, and an event bridge.",
+    "detail": "docs/DETAIL.md"
+  },
+  "capabilitiesTitle": "Compatibility"
+}

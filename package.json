@@ -1,0 +1,65 @@
+{
+  "name": "jardias3",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "佳递叶思 · 角色持久化 + 经验文档 + 摘要金字塔",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.11",
+    "@types/turndown": "^5.0.6",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.*\"",
+    "test:usage": "node --test plugins/builtin-dsh/usage/tools/cache-attribution.test.mjs plugins/builtin-dsh/usage/tools/usage-pricing.test.mjs",
+    "test:preflight": "node --test plugins/builtin-dsh/preflight/check.test.ts",
+    "typecheck": "tsc --noEmit",
+    "test:watch": "node --test --test-concurrency=1 --watch \"tests/**/*.test.*\"",
+    "build:markdown": "esbuild src/server/static/markdown-source.js --bundle --format=iife --platform=browser --outfile=src/server/static/markdown.js",
+    "start": "node src/main.ts",
+    "web": "node src/server/main.ts",
+    "demo": "node src/demo/run-demo.ts",
+    "real": "node src/demo/real-turn.ts",
+    "real:archive": "node src/demo/real-archive.ts",
+    "real:tools": "node src/demo/real-tools.ts",
+    "real:supervisor": "node src/demo/real-supervisor.ts",
+    "context:audit": "node src/demo/context-audit.ts",
+    "accept": "node src/demo/acceptance.ts",
+    "shot": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/screenshot.ps1",
+    "shots": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/shots.ps1",
+    "plugin:smoke": "node src/demo/plugin-smoke.ts",
+    "plugin:chain": "node src/demo/plugin-chain.ts",
+    "replica": "node src/demo/replica-chain.ts",
+    "replica:verify": "node src/demo/verify-replica.ts"
+  },
+  "optionalDependencies": {
+    "playwright-core": "^1.65.2"
+  },
+  "overrides": {
+    "micromark-extension-math": {
+      "katex": "0.19.1"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-fs-patch": "^0.2.2-alpha.3",
+    "js-yaml": "^5.5.1",
+    "katex": "^0.19.1",
+    "markdown-it": "^15.0.3",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-math": "^3.0.0",
+    "micromark": "^4.0.3",
+    "micromark-extension-gfm": "^3.0.0",
+    "micromark-extension-math": "^3.1.0",
+    "preact": "10.29.8",
+    "turndown": "^7.2.5",
+    "turndown-plugin-gfm": "^1.0.2"
+  }
+}

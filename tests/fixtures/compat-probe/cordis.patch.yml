@@ -1,0 +1,3 @@
+- insert:
+    - id: compat-probe
+      name: '@local/compat-probe'

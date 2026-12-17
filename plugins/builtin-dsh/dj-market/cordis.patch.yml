@@ -1,0 +1,4 @@
+# DJ市场：适配层。必须先于市场插件加载，所以声明了 dsh.client.adapter。
+- insert:
+    - id: dj-market
+      name: '@local/dj-market'

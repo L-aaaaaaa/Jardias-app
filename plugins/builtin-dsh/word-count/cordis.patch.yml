@@ -1,0 +1,4 @@
+# 字数统计：纯浏览器半边。
+- insert:
+    - id: word-count
+      name: '@local/word-count'

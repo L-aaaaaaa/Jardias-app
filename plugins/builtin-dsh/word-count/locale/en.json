@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Word count",
+    "description": "Shows the character count of the current conversation under the composer.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "meta": {
+    "title": "DJ市场",
+    "description": "把 DSH 市场插件接进佳递叶思的适配层：补主题变量、模块表、客户端服务与事件桥。",
+    "detail": "docs/DETAIL.md"
+  },
+  "capabilitiesTitle": "适配能力"
+}

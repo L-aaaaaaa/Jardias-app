@@ -1,0 +1,10 @@
+[
+  {
+    "id": "word-count",
+    "name": "字数统计",
+    "version": "1.0.0",
+    "description": "在右下角显示当前对话的字符数。",
+    "entry": "index.js",
+    "source": "plugins/builtin/word-count"
+  }
+]

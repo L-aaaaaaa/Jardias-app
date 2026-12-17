@@ -1,0 +1,7 @@
+{
+  "id": "word-count",
+  "name": "字数统计",
+  "version": "1.0.0",
+  "description": "在右下角显示当前对话的字符数；演示插件市场安装。",
+  "entry": "index.js"
+}

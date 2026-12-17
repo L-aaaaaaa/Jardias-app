@@ -1,0 +1,10 @@
+- insert:
+    - id: jardias3
+      name: '@local/jardias3'
+      config:
+        # 相对路径适用于在仓库根目录启动的宿主；装到别的 profile 时请改成绝对路径。
+        rootDirectory: ./character_data
+        workspaceDirectory: ./workspace
+        # 迁移期先不自动跑时策/补唤醒，避免和仍在运行的 8090 抢同一份角色数据。
+        startScheduler: false
+        catchUp: false

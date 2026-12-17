@@ -1,0 +1,4 @@
+# 用量统计：浏览器半边画图，服务端只注册一个存活探针。
+- insert:
+    - id: jardias-usage
+      name: '@local/jardias-usage'

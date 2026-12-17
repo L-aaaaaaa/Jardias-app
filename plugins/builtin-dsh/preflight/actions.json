@@ -1,0 +1,10 @@
+[
+  { "kind": "create", "path": "deep/new/dir/index.html" },
+  { "kind": "patch", "path": "src/tool/access.ts", "oldText": "browser_drag" },
+  { "kind": "patch", "path": "src/tool/access.ts", "oldText": "browser_close" },
+  { "kind": "patch", "path": "../outside/secret.txt", "oldText": "root" },
+  { "kind": "patch", "path": "preflight-big.log", "oldText": "x" },
+  { "kind": "upload", "path": "preflight-huge.bin" },
+  { "kind": "create", "path": "deep/new/dir/notes.md", "oldText": "旧片段" },
+  { "kind": "upload", "path": "preflight-huge.bin", "oldText": "x" }
+]

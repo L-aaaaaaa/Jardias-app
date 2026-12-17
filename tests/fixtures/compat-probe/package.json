@@ -1,0 +1,12 @@
+{
+  "name": "@local/compat-probe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "测试用：验证 DJ市场 的模块表、主题变量与 sessions 服务是否真的补上了。",
+  "exports": { ".": "./index.js", "./client": "./client.js" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "platform": "web", "immediately": true }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@local/jardias-usage",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "按每次模型调用展示上下文 / 缓存 / 思考 / 回答的用量柱状折线图。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "client.js", "cache-attribution.js", "cache-attribution-rules.json", "usage-pricing.js", "cordis.patch.yml", "pricing.json", "locale/*.json", "docs", "icon.svg"],
+  "engines": { "dsh": "^0.2.3-alpha.3" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-conversation"]
+    }
+  }
+}

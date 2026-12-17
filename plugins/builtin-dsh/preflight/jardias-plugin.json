@@ -1,0 +1,9 @@
+{
+  "id": "preflight",
+  "name": "动作预检",
+  "version": "0.1.0",
+  "description": "动手前给一批写文件/改文件/上传动作做机械体检：重复目标、锚点不唯一、路径未做 realpath 预检、体积超限。当前以 CLI 形式可用；挂进 DSH 工具链需重启。",
+  "activation": "cli-first",
+  "status": "cli-ready",
+  "notes": "纯 CLI 插件，无宿主入口（本项目内没有 index.js）：用法见 README。要挂进 DSH 工具链需另行实现宿主入口并重启 supervisor，当前不支持热挂载。"
+}
