@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { createSystemClock } from "../common/clock.ts";
 import { DEFAULT_POLICY } from "../data-shape/config.ts";
 import { createCharacterHost } from "../server/host.ts";
+import { roleRuntimePathOf } from "../character/role-paths.ts";
 
 interface RegisteredTool {
   name: string;
@@ -116,14 +117,13 @@ const runtime = await call("jardias_call_tool", {
   tool: "update_runtime",
   arguments: { ipu: "v4-pro" },
 });
-const runtimeFile = JSON.parse(readFileSync(join(root, "佳递叶思", "runtime.json"), "utf8"));
+const runtimeFile = JSON.parse(readFileSync(roleRuntimePathOf(join(root, "佳递叶思"), "runtime.json"), "utf8"));
 record("换智能基元", runtimeFile.ipu === "v4-pro", runtime.split("\n")[0]);
 
 host.scheduler.stop();
 const failed = results.filter((item) => !item.ok);
 console.log(`\n汇总：${results.length - failed.length}/${results.length} 通过`);
 if (failed.length > 0) process.exitCode = 1;
-
 
 
 

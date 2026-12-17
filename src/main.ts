@@ -11,6 +11,7 @@ import { createApplication } from "./app.ts";
 import { createSteppingClock } from "./common/clock.ts";
 import type { PyramidPolicy } from "./data-shape/config.ts";
 import { createFakeIPU } from "./ipu/fake-ipu.ts";
+import { ROLE_DATA_FILES } from "./character/role-paths.ts";
 
 const policy: PyramidPolicy = { triggerRounds: 2, levelThreshold: 2, compressionRatio: 0.33, maxLevel: 3 };
 const characterDirectory = join(process.cwd(), "character_data", "cli-演示角色");
@@ -55,7 +56,7 @@ for (const [index, message] of experience.messages({ systemPrompt: "你是测试
 }
 
 console.log("\n=== 产物 ===");
-console.log(join(characterDirectory, "experience.md"));
-console.log(join(characterDirectory, "summaries", "历史摘要"));
+console.log(join(characterDirectory, ROLE_DATA_FILES.experience));
+console.log(join(characterDirectory, ROLE_DATA_FILES.summaries, "历史摘要"));
 
 await application.stop();

@@ -43,8 +43,3 @@ export function resolveInsideRoot(
     : "不在工作区内";
   throw new Error(`路径越界：${relativePath} ${hint}`);
 }
-
-export function toRelative(rootDirectory: string, absolutePath: string): string {
-  const root = resolve(rootDirectory);
-  return absolutePath.slice(root.length + 1).split(sep).join("/");
-}

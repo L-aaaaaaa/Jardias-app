@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { writeFileAtomically } from "../common/atomic-write.ts";
+import { ROLE_DATA_FILES } from "./role-paths.ts";
 
 export interface CharacterIdentityConfig {
   /** 用户写的身份正文，可含 #{characterName} 占位符。 */
@@ -24,20 +25,23 @@ export interface CharacterIdentityConfig {
 
 export interface CharacterConfig {
   identity: CharacterIdentityConfig;
-  runtime?: {
-    provider?: string;
-    ipu?: string;
-    temperature?: number;
-    top_p?: number;
-    max_icp?: number;
-    thinking_mode?: string;
-    reasoning_effort?: string;
-    thinking_enabled?: boolean;
-  };
+  runtime?: CharacterRuntimeConfig;
+}
+
+/** 角色配置里保存的运行时参数；字段是磁盘上的 snake_case。 */
+export interface CharacterRuntimeConfig {
+  provider?: string;
+  ipu?: string;
+  temperature?: number;
+  top_p?: number;
+  max_icp?: number;
+  thinking_mode?: string;
+  reasoning_effort?: string;
+  thinking_enabled?: boolean;
 }
 
 export function characterConfigPath(characterDirectory: string): string {
-  return join(characterDirectory, "config.json");
+  return join(characterDirectory, ROLE_DATA_FILES.config);
 }
 
 export function readCharacterConfig(characterDirectory: string): CharacterConfig | null {

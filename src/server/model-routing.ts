@@ -7,7 +7,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { writeFileAtomically } from "../common/atomic-write.ts";
 
 export interface ModelSlot {

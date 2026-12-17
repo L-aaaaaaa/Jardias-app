@@ -74,7 +74,6 @@ test("真实 token 能换算成智点，并保留缓存命中", () => {
   const usage = usageFromTokens(
     { inputTokens: 100, outputTokens: 20, cachedInputTokens: 30, reasoningTokens: 5 },
     "思考",
-    "回答",
   );
   assert.equal(usage.inputIcp, 100);
   assert.equal(usage.reasoningIcp, 5);
@@ -86,7 +85,6 @@ test("真实 token 能换算成智点，并保留缓存命中", () => {
 test("有模型价格时按缓存单价和输出单价折算", () => {
   const usage = usageFromTokens(
     { inputTokens: 100, outputTokens: 20, cachedInputTokens: 30, reasoningTokens: 5 },
-    "",
     "",
     { inputPerMillion: 0.15, cachedInputPerMillion: 0.003, outputPerMillion: 0.6 },
   );

@@ -4,7 +4,7 @@
  * 回滚走写入工具留下的快照：有新文件没有快照，回滚就是删掉它。
  */
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -39,7 +39,7 @@ export interface ChangeTracker {
 
 const MAX_ENTRIES = 300;
 
-export function createChangeTracker(filePath: string, now: () => string = () => new Date().toISOString()): ChangeTracker {
+export function createChangeTracker(filePath: string): ChangeTracker {
   let counter = 0;
 
   function readAll(): ChangeEntry[] {

@@ -54,7 +54,7 @@ export function createPluginTools(options: PluginToolOptions): ToolDefinition[] 
         query: stringParam("关键词；留空返回下载量最高的一批"),
         limit: { type: "number" as const, description: "最多返回几条，默认 10" },
       },
-      async invoke(context, args) {
+      async invoke(_context, args) {
         const query = typeof args.query === "string" ? args.query : "";
         const limit = typeof args.limit === "number" ? Math.min(Math.max(Math.trunc(args.limit), 1), 50) : 10;
         try {

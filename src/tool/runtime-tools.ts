@@ -95,9 +95,8 @@ export function createRuntimeTools(): ToolDefinition[] {
         }
       }
 
-      let next: { provider: string; ipu: string; model?: string; temperature?: number };
       try {
-        next = runtime.update(patch);
+        runtime.update(patch);
       } catch (error) {
         return { ok: false, text: `更新失败：${error instanceof Error ? error.message : String(error)}` };
       }

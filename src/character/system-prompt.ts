@@ -6,6 +6,8 @@
  * 哪些工具、时策怎么用"，运行环境告诉它自己在哪台机器上。
  */
 
+import type { RuntimeTunables } from "../data-shape/runtime.ts";
+
 export interface IdentityConfig {
   systemPrompt: string;
   /** 追加在完整提示词末尾的补充指令。 */
@@ -15,16 +17,10 @@ export interface IdentityConfig {
   birthTime?: string;
 }
 
-export interface RuntimeConfig {
+export interface RuntimeConfig extends RuntimeTunables {
   provider: string;
   ipu: string;
   model?: string;
-  temperature?: number;
-  topP?: number;
-  maxIcp?: number;
-  thinkingMode?: string;
-  reasoningEffort?: string;
-  thinkingEnabled?: boolean;
   capabilities?: string[];
   /** Yinao 模型档案给出的人话能力标签；优先于旧 caps。 */
   capabilityLabels?: string[];
@@ -235,14 +231,4 @@ export function replaceIdentitySection(fullPrompt: string, identityText: string)
   const before = fullPrompt.slice(0, bodyStart);
   const after = nextSection === -1 ? "" : fullPrompt.slice(nextSection);
   return `${before}\n\n${identityText.trim()}\n${after}`;
-}
-
-/** 从整份系统提示词里取出身份正文（供 update_identity 之外的地方读取）。 */
-export function readIdentitySection(fullPrompt: string): string {
-  const heading = "## 身份";
-  const start = fullPrompt.indexOf(heading);
-  if (start === -1) return fullPrompt.trim();
-  const bodyStart = start + heading.length;
-  const nextSection = fullPrompt.indexOf("\n## ", bodyStart);
-  return (nextSection === -1 ? fullPrompt.slice(bodyStart) : fullPrompt.slice(bodyStart, nextSection)).trim();
 }

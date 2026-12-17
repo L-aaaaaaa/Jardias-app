@@ -89,7 +89,7 @@ export function createToolService(options: ToolServiceOptions): ToolService {
       },
     },
   });
-  const summarize = (characterName: string, groups: Set<string>, includeLoadTools: boolean): ToolSummary[] => {
+  const summarize = (groups: Set<string>, includeLoadTools: boolean): ToolSummary[] => {
     const tools = options.registry.list()
       .filter((tool) => isToolEnabled(tool.name, groups))
       .map((tool) => {
@@ -125,12 +125,12 @@ export function createToolService(options: ToolServiceOptions): ToolService {
         .filter((group) => group.count > 0);
     },
     // 只有可能触发审批的工具才声明 `_why`，避免给 100 多个工具都加参数、白耗 schema。
-    list: (name) => summarize(name, groupsFor(name), true),
-    resident: (name) => summarize(name, activeToolGroups(), true),
+    list: (name) => summarize(groupsFor(name), true),
+    resident: (_name) => summarize(activeToolGroups(), true),
     extra(characterName) {
       const defaults = activeToolGroups();
       const extra = [...(extraGroups.get(characterName) ?? [])].filter((id) => !defaults.has(id));
-      return summarize(characterName, new Set(extra), false);
+      return summarize(new Set(extra), false);
     },
     async invoke(characterName, toolName, args, emit, signal, callId) {
       if (toolName === "load_tools") {

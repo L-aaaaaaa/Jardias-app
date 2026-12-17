@@ -161,7 +161,6 @@ export function createInstinctService(options: InstinctServiceOptions = {}): Ins
         reasoningTokens: args.usage.reasoningTokens,
       },
       "",
-      "",
       options.pricing,
     );
     const costUsd = args.costUsd ?? icp.costUsd;

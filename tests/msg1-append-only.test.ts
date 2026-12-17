@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { tempCharacterDirectory } from "./support/temp-character.ts";
 import { createSteppingClock } from "../src/common/clock.ts";
 import { DEFAULT_POLICY } from "../src/data-shape/config.ts";
 import type { ExperienceDocument } from "../src/data-shape/experience.ts";
@@ -140,7 +141,7 @@ test("增量拼接与全量渲染逐字节一致（含空原文区 → 首条）
 });
 
 test("归档/摘要变化：前缀不可续接，重建后写回并带标记", () => {
-  const dir = mkdtempSync(join(tmpdir(), "jardias3-msg1-prefix-"));
+  const dir = tempCharacterDirectory("jardias3-msg1-prefix-");
   const recent: HistoryMessage[] = [{ id: 0, role: "user", text: "原文", time: "2026-12-10 09:00:00" }];
   const before = watermarkOf([], recent);
   writeMsg1Prefix(dir, { prefix: "P", recentBody: "B", watermark: before });

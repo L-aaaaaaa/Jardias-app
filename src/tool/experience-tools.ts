@@ -18,10 +18,6 @@ function readTimeRanges(args: Record<string, unknown>, key = "time_ranges"): Tim
   return raw as TimeRange[];
 }
 
-function shortClock(time: string): string {
-  return time.slice(11, 19);
-}
-
 function countUserTurns(history: Array<{ role: string; time: string }>, ranges: TimeRange[]): number {
   return history.filter((message) => {
     if (message.role !== "user") return false;

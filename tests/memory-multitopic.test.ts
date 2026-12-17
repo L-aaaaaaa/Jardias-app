@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { tempCharacterDirectory } from "./support/temp-character.ts";
 import { createSteppingClock } from "../src/common/clock.ts";
 import { DEFAULT_POLICY } from "../src/data-shape/config.ts";
 import { createFakeIPU } from "../src/ipu/fake-ipu.ts";
@@ -12,7 +13,7 @@ const SOURCE = "用户偏好记录：喜欢安静、不喜欢吵、周末想休�
 const SUMMARY = "用户偏好：喜欢安静，不喜欢吵，周末想休息。".repeat(4);
 
 function createService() {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-multitopic-"));
+  const directory = tempCharacterDirectory("jardias3-multitopic-");
   const service = createExperienceService({
     characterDirectory: directory,
     policy: { ...DEFAULT_POLICY, compressionRatio: 0.5 },

@@ -3,7 +3,6 @@
  * 触发器只做"判定 + 参数准备"，归档逻辑全在金字塔里。
  */
 
-import { join } from "node:path";
 import type { Clock } from "../common/clock.ts";
 import type { PyramidPolicy } from "../data-shape/config.ts";
 import type { ExperienceDocument, RenderedMessageInput } from "../data-shape/experience.ts";

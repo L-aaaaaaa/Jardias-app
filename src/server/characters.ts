@@ -8,6 +8,7 @@ import type { HistoryMessage } from "../data-shape/message.ts";
 import { parseStoredMessages } from "../experience/history-store.ts";
 import { extractSystemPrompt } from "../experience/system-prompt.ts";
 import { readCharacterConfig } from "../character/config-store.ts";
+import { ROLE_DATA_FILES, ROLE_RUNTIME_FILES, roleRuntimePathOf } from "../character/role-paths.ts";
 
 export interface CharacterSummary {
   name: string;
@@ -16,12 +17,12 @@ export interface CharacterSummary {
   updatedAt: string;
   /** 来自 config.json；没有配置的旧角色为 undefined。 */
   title?: string;
-  /** 来自 runtime.json 的当前智能基元。 */
+  /** 来自 runtime/<角色根目录名>/<角色>/runtime.json 的当前智能基元。 */
   ipu?: string;
 }
 
-function readRuntingIPU(directory: string): string | undefined {
-  const filePath = join(directory, "runtime.json");
+function readRuntimeIPU(directory: string): string | undefined {
+  const filePath = roleRuntimePathOf(directory, ROLE_RUNTIME_FILES.runtime);
   if (!existsSync(filePath)) return undefined;
   try {
     const parsed = JSON.parse(readFileSync(filePath, "utf8")) as { ipu?: unknown };
@@ -69,20 +70,6 @@ function sectionOf(block: string, header: string, nextHeaders: string[]): string
     if (index !== -1 && index < end) end = index;
   }
   return rest.slice(0, end);
-}
-
-function countSummaryEntries(section: string): number {
-  const fenceStart = section.indexOf("```json");
-  if (fenceStart === -1) return 0;
-  const contentStart = section.indexOf("\n", fenceStart);
-  const fenceEnd = section.indexOf("```", contentStart);
-  if (contentStart === -1 || fenceEnd === -1) return 0;
-  try {
-    const parsed = JSON.parse(section.slice(contentStart, fenceEnd).trim()) as unknown;
-    return Array.isArray(parsed) ? parsed.length : 0;
-  } catch {
-    return 0;
-  }
 }
 
 function blockOf(markdown: string, index: number): string {
@@ -140,43 +127,38 @@ export function createCharacterReader(rootDirectory: string): CharacterReader {
         .map((entry) => {
           const directory = join(rootDirectory, entry.name);
           const config = readCharacterConfig(directory);
+          const ipu = readRuntimeIPU(directory);
           return {
             name: entry.name,
-            hasExperience: existsSync(join(directory, "experience.md")),
-            hasHistory: existsSync(join(directory, "history.json")),
-            updatedAt: latestModified(directory, ["experience.md", "history.json"]),
+            hasExperience: existsSync(join(directory, ROLE_DATA_FILES.experience)),
+            hasHistory: existsSync(join(directory, ROLE_DATA_FILES.history)),
+            updatedAt: latestModified(directory, [ROLE_DATA_FILES.experience, ROLE_DATA_FILES.history]),
             ...(config?.identity.title ? { title: config.identity.title } : {}),
-            ...(readRuntingIPU(directory) ? { ipu: readRuntingIPU(directory) } : {}),
+            ...(ipu ? { ipu } : {}),
           };
         })
         .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     },
     experience(name) {
       const directory = directoryOf(name);
-      const filePath = join(directory, "experience.md");
+      const filePath = join(directory, ROLE_DATA_FILES.experience);
       if (!existsSync(filePath)) throw new Error(`角色 ${name} 还没有经验文档`);
       const markdown = readFileSync(filePath, "utf8");
       return { markdown, stats: summarizeHistoryBlock(markdown) };
     },
     history(name) {
       const directory = directoryOf(name);
-      const filePath = join(directory, "history.json");
+      const filePath = join(directory, ROLE_DATA_FILES.history);
       if (!existsSync(filePath)) return [];
       return parseStoredMessages(readFileSync(filePath, "utf8"));
     },
     systemPrompt(name) {
       const directory = directoryOf(name);
-      const filePath = join(directory, "experience.md");
+      const filePath = join(directory, ROLE_DATA_FILES.experience);
       if (!existsSync(filePath)) return fallbackSystemPrompt(name);
       const extracted = extractSystemPrompt(readFileSync(filePath, "utf8"));
       return extracted.length > 0 ? extracted : fallbackSystemPrompt(name);
     },
   };
 }
-
-
-
-
-
-
 

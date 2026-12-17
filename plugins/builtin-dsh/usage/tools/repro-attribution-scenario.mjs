@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApplication } from "../../../../src/app.ts";
+import { roleRuntimeDirectoryOf } from "../../../../src/character/role-paths.ts";
 import { createSteppingClock } from "../../../../src/common/clock.ts";
 import { createFakeIPU } from "../../../../src/ipu/fake-ipu.ts";
 import { attributeCacheMisses } from "../cache-attribution.js";
@@ -33,13 +34,16 @@ const characterRoot = process.env.CHARACTER_ROOT
   ? resolve(process.env.CHARACTER_ROOT)
   : join(PROJECT_ROOT, "character_data");
 const directory = join(characterRoot, ROLE);
+const runtimeDirectory = roleRuntimeDirectoryOf(directory);
 
 if (!/^[\w\u4e00-\u9fa5.\- ]+$/.test(ROLE)) throw new Error(`角色名不合法：${ROLE}`);
-if (existsSync(directory) && !FORCE) {
-  throw new Error(`角色目录已存在：${directory}（加 --force 覆盖）`);
+if ((existsSync(directory) || existsSync(runtimeDirectory)) && !FORCE) {
+  throw new Error(`角色目录或运行时目录已存在：${directory} / ${runtimeDirectory}（加 --force 覆盖）`);
 }
 if (existsSync(directory)) rmSync(directory, { recursive: true, force: true });
+if (existsSync(runtimeDirectory)) rmSync(runtimeDirectory, { recursive: true, force: true });
 mkdirSync(directory, { recursive: true });
+mkdirSync(runtimeDirectory, { recursive: true });
 
 const hash = (text) => createHash("sha1").update(text).digest("hex").slice(0, 12);
 const pad = (prefix, length, fill = "·") => {
@@ -134,7 +138,7 @@ await application.stop();
 const events = definitions.map((def, index) => {
   const turnId = `${ROLE}-turn-${index + 1}`;
   const messages = messagesOf(def.system, def.history, def.tail);
-  const snapshotDirectory = join(directory, "context-snapshots", turnId);
+  const snapshotDirectory = join(runtimeDirectory, "context-snapshots", turnId);
   mkdirSync(snapshotDirectory, { recursive: true });
   writeFileSync(
     join(snapshotDirectory, "round-1-request.json"),
@@ -175,7 +179,7 @@ const events = definitions.map((def, index) => {
     requestDigest: digestOf(def.system, def.history, def.tail),
   };
 });
-writeFileSync(join(directory, "calls.jsonl"), `${events.map((event) => JSON.stringify(event)).join("\n")}\n`, "utf8");
+writeFileSync(join(runtimeDirectory, "calls.jsonl"), `${events.map((event) => JSON.stringify(event)).join("\n")}\n`, "utf8");
 
 // 给角色页一份与演练步骤对应的简短对话记录（不参与归因计算）。
 const history = [];
@@ -186,7 +190,7 @@ definitions.forEach((def, index) => {
 writeFileSync(join(directory, "history.json"), `${JSON.stringify(history, null, 2)}\n`, "utf8");
 
 // 自检：必须每种归因恰好一次。
-const result = attributeCacheMisses(readFileSyncLines(join(directory, "calls.jsonl")), {});
+const result = attributeCacheMisses(readFileSyncLines(join(runtimeDirectory, "calls.jsonl")), {});
 const actual = Object.fromEntries(result.low.map((row) => [
   row.id.replace(`${ROLE}-repro-`, ""),
   row.label ?? (row.normal ? "normal" : "unknown"),

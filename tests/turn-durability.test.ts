@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { tempCharacterDirectory } from "./support/temp-character.ts";
 import { createSteppingClock } from "../src/common/clock.ts";
 import type { PyramidPolicy } from "../src/data-shape/config.ts";
 import { createFakeIPU } from "../src/ipu/fake-ipu.ts";
@@ -22,7 +23,7 @@ function createService(ipu: IPU, directory: string) {
 }
 
 test("回合失败时，用户消息仍然落库并出现在块 2", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-durable-"));
+  const directory = tempCharacterDirectory("jardias3-durable-");
   const failingIPU: IPU = {
     async complete() {
       throw new Error("模型挂了");
@@ -41,7 +42,7 @@ test("回合失败时，用户消息仍然落库并出现在块 2", async () => 
 });
 
 test("成功回合：用户消息只出现一次，当轮不重复进原文区", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-durable-"));
+  const directory = tempCharacterDirectory("jardias3-durable-");
   const ipu = createFakeIPU(["收到。"]);
   const service = createService(ipu, directory);
 
@@ -66,5 +67,4 @@ test("成功回合：用户消息只出现一次，当轮不重复进原文区",
   const occurrences = markdown.split("只此一句").length - 1;
   assert.equal(occurrences, 1);
 });
-
 

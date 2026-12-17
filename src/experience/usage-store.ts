@@ -6,8 +6,8 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { writeFileAtomically } from "../common/atomic-write.ts";
+import { ROLE_RUNTIME_FILES, roleRuntimePathOf } from "../character/role-paths.ts";
 
 export interface UsageRecord {
   turns: number;
@@ -16,7 +16,7 @@ export interface UsageRecord {
   icp: number;
 }
 
-const FILE_NAME = "usage.json";
+const FILE_NAME = ROLE_RUNTIME_FILES.usage;
 
 export function estimateIcp(text: string): number {
   let wide = 0;
@@ -29,7 +29,7 @@ export function estimateIcp(text: string): number {
 }
 
 export function readUsage(characterDirectory: string): UsageRecord {
-  const path = join(characterDirectory, FILE_NAME);
+  const path = roleRuntimePathOf(characterDirectory, FILE_NAME);
   if (!existsSync(path)) return { turns: 0, promptCharacters: 0, replyCharacters: 0, icp: 0 };
   try {
     const parsed = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
@@ -69,7 +69,6 @@ export function estimateTurnUsage(promptText: string, reasoningText: string, rep
 export function usageFromTokens(
   tokens: { inputTokens: number; outputTokens: number; cachedInputTokens?: number; reasoningTokens?: number },
   reasoningText = "",
-  replyText = "",
   pricing?: {
     inputPerMillion?: number;
     cachedInputPerMillion?: number;
@@ -115,6 +114,6 @@ export function addUsage(characterDirectory: string, promptText: string, replyTe
     replyCharacters: current.replyCharacters + replyText.length,
     icp: current.icp + estimateIcp(promptText) + estimateIcp(replyText),
   };
-  writeFileAtomically(join(characterDirectory, FILE_NAME), `${JSON.stringify(next, null, 2)}\n`);
+  writeFileAtomically(roleRuntimePathOf(characterDirectory, FILE_NAME), `${JSON.stringify(next, null, 2)}\n`);
   return next;
 }

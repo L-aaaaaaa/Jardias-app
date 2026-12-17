@@ -1,22 +1,15 @@
 /**
  * DSH 会话桥：让本系统的角色主动往 DSH 的会话里发消息。
  *
- * 与 send_to_character 的区别：那条走进程内的角色互投，这条走 HTTP，
- * 目标是另一套运行时（DSH）里的会话。协议是先 token 换 cookie，再 POST
- * `client-request` 到 /api/<method>；只用到 session/create 与 session/prompt。
- *
- * 三件事刻意收紧：
- * - token 只从环境变量读，源码里不留密钥；
- * - 所有外部失败都变成人话（`[ERR] ...`），不抛异常给工具循环；
- * - sessionId 用防御式解析——DSH 的返回体形状没有稳定契约，取不到就把
- *   原始响应体截断带进错误文本，方便下一次真机排查。
+ * 与 send_to_character 的区别：那条走进程内的角色互投，这条走 DSH 本地
+ * `/jardias/bridge/wake` 唤醒桥（loopback + 共享 token 文件）。所有外部
+ * 失败都变成人话（`[ERR] ...`），不抛异常给工具循环。
  */
 
 import type { ToolDefinition } from "./registry.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const DEFAULT_BASE_URL = "http://127.0.0.1:3080";
 const DEFAULT_BRIDGE_URL = "http://127.0.0.1:3080/jardias/bridge/wake";
 const DEFAULT_BRIDGE_TOKEN_FILE = join(process.cwd(), "ui_state", "rsi", "bridge.token");
 
@@ -34,8 +27,6 @@ export interface DshBridgeOptions {
   fetchImpl?: typeof fetch;
   /** 环境变量表，默认 process.env。 */
   environment?: NodeJS.ProcessEnv;
-  /** 测试注入点：固定 rpcId/requestId，便于断言请求体。 */
-  idFactory?: () => string;
 }
 
 /** 从各种可能的形状里抠出 sessionId；取不到返回 undefined。 */
@@ -80,112 +71,6 @@ export function extractCookie(response: Response): string | undefined {
 export function createDshTools(options: DshBridgeOptions = {}): ToolDefinition[] {
   const fetchImpl = options.fetchImpl ?? fetch;
   const environment = options.environment ?? process.env;
-  const nextId =
-    options.idFactory ??
-    (() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
-
-  /** Cookie 缓存：键是 url + token，token 换了不能复用旧 cookie。 */
-  const cookieCache = new Map<string, string>();
-
-  interface BridgeConfig {
-    baseUrl: string;
-    token: string;
-  }
-
-  function readConfig(): { ok: true; config: BridgeConfig } | { ok: false; text: string } {
-    const baseUrl = (environment.JARDIAS_DSH_BRIDGE_URL ?? DEFAULT_BASE_URL).trim().replace(/\/+$/, "");
-    const token = (environment.JARDIAS_DSH_BRIDGE_TOKEN ?? "").trim();
-    if (token.length === 0) {
-      return {
-        ok: false,
-        text: [
-          "[ERR] 没有配置 DSH 桥的 token，无法发消息。",
-          "  解决办法：设置环境变量 JARDIAS_DSH_BRIDGE_TOKEN（DSH 启动时打印的那个 token）。",
-          "  可选：用 JARDIAS_DSH_BRIDGE_URL 指定地址，默认 http://127.0.0.1:3080。",
-        ].join("\n"),
-      };
-    }
-    return { ok: true, config: { baseUrl, token } };
-  }
-
-  /** token → Cookie；成功就缓存，失败给人话。 */
-  async function resolveCookie(config: BridgeConfig): Promise<{ ok: true; cookie: string } | { ok: false; text: string }> {
-    const key = `${config.baseUrl}\n${config.token}`;
-    const cached = cookieCache.get(key);
-    if (cached) return { ok: true, cookie: cached };
-    const url = `${config.baseUrl}/?token=${encodeURIComponent(config.token)}`;
-    try {
-      const response = await fetchImpl(url, {
-        redirect: "manual",
-        signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MILLISECONDS),
-      });
-      const cookie = extractCookie(response);
-      if (!cookie) {
-        return {
-          ok: false,
-          text: [
-            `[ERR] 用 token 换 Cookie 失败：HTTP ${response.status}，响应里没有 set-cookie。`,
-            "  token 可能已失效（DSH 重启后 token 会变），或者地址指错了。",
-          ].join("\n"),
-        };
-      }
-      cookieCache.set(key, cookie);
-      return { ok: true, cookie };
-    } catch (error) {
-      return {
-        ok: false,
-        text: `[ERR] 连不上 DSH（${config.baseUrl}）：${error instanceof Error ? error.message : String(error)}`,
-      };
-    }
-  }
-
-  /** 发一条 client-request，返回解析后的 body 与原始文本。 */
-  async function callRpc(
-    config: BridgeConfig,
-    cookie: string,
-    method: string,
-    args: Record<string, unknown>,
-  ): Promise<{ ok: true; rpcId: string; body: unknown; text: string } | { ok: false; text: string; rpcId: string }> {
-    const rpcId = nextId();
-    try {
-      const response = await fetchImpl(`${config.baseUrl}/api/${method}`, {
-        method: "POST",
-        headers: { "content-type": "application/json", cookie },
-        body: JSON.stringify({
-          type: "client-request",
-          rpcId,
-          method,
-          payload: { args },
-        }),
-        signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MILLISECONDS),
-      });
-      const text = await response.text();
-      if (!response.ok) {
-        return {
-          ok: false,
-          rpcId,
-          text: `[ERR] ${method} 返回 HTTP ${response.status}：${text.slice(0, MAX_BODY_ECHO)}`,
-        };
-      }
-      let body: unknown;
-      try {
-        body = text.length > 0 ? JSON.parse(text) : {};
-      } catch {
-        return {
-          ok: false,
-          rpcId,
-          text: `[ERR] ${method} 的响应不是 JSON：${text.slice(0, MAX_BODY_ECHO)}`,
-        };
-      }
-      return { ok: true, rpcId, body, text };
-    } catch (error) {
-      return {
-        ok: false,
-        rpcId,
-        text: `[ERR] 调用 ${method} 失败：${error instanceof Error ? error.message : String(error)}`,
-      };
-    }
-  }
 
   const sendToDsh: ToolDefinition = {
     name: "send_to_dsh",

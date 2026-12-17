@@ -6,7 +6,8 @@
  */
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
+import { ROLE_RUNTIME_FILES, roleRuntimePathOf } from "../character/role-paths.ts";
 
 export interface CallEvent {
   id: string;
@@ -56,7 +57,7 @@ export interface CallEvent {
 }
 
 export function callEventsPath(characterDirectory: string): string {
-  return join(characterDirectory, "calls.jsonl");
+  return roleRuntimePathOf(characterDirectory, ROLE_RUNTIME_FILES.calls);
 }
 
 export function appendCallEvent(characterDirectory: string, event: CallEvent): void {

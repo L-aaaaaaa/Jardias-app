@@ -12,6 +12,7 @@ import { writeFileAtomically } from "../common/atomic-write.ts";
 import type { ToolDefinition } from "./registry.ts";
 import { resolveInsideRoot } from "./workspace.ts";
 import type { RootDirectory } from "./workspace.ts";
+import { ROLE_DATA_FILES } from "../character/role-paths.ts";
 
 export interface DevToolDeps {
   /** 工作区根目录（读代码、跑风格检查）。 */
@@ -33,7 +34,7 @@ interface TaskItem {
 }
 
 function tasksPathOf(characterRoot: string, name: string): string {
-  return join(characterRoot, name, "tasks.json");
+  return join(characterRoot, name, ROLE_DATA_FILES.tasks);
 }
 
 function readTasks(characterRoot: string, name: string): TaskItem[] {

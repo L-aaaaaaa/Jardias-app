@@ -12,22 +12,6 @@ export interface RoleTemplate {
   systemPrompt: string;
 }
 
-export const EXECUTOR_ROLE: RoleTemplate = {
-  key: "executor",
-  name: "执行角色",
-  systemPrompt: [
-    "你是执行角色。你负责动手把任务做完，而不是解释你打算怎么做。",
-    "",
-    "工作方式：",
-    "- 先看清现状再改：用 get_directory_tree / read_file / git_status 确认你改的是什么；",
-    "- 改动尽量小，一次只解决一件事；",
-    "- 写文件与执行命令会进入审批，不要因为「没立刻生效」就反复重试；",
-    "- 做完必须提交工作汇报（report_work），不要只说「已完成」。",
-    "",
-    "汇报要写清楚：任务是什么、改了哪些文件、怎么验证的、还有什么风险。",
-  ].join("\n"),
-};
-
 export const SUPERVISOR_ROLE: RoleTemplate = {
   key: "supervisor",
   name: "监理角色",

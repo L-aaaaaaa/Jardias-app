@@ -3,16 +3,18 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { tempCharacterDirectory } from "./support/temp-character.ts";
 import { createSteppingClock } from "../src/common/clock.ts";
 import type { PyramidPolicy } from "../src/data-shape/config.ts";
 import { createFakeIPU } from "../src/ipu/fake-ipu.ts";
 import { createExperienceService } from "../src/plugins/experience-plugin.ts";
 import { renderStateText } from "../src/experience/state-store.ts";
+import { roleRuntimePathOf } from "../src/character/role-paths.ts";
 
 const policy: PyramidPolicy = { triggerRounds: 100, levelThreshold: 2, compressionRatio: 0.33, maxLevel: 3 };
 
 function createService() {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-state-"));
+  const directory = tempCharacterDirectory("jardias3-state-");
   const ipu = createFakeIPU(["好的", "好的"]);
   const service = createExperienceService({
     characterDirectory: directory,
@@ -28,7 +30,7 @@ test("块 2：框架自动写结构化状态，并且下一轮真的进上下文
   const { directory, ipu, service } = createService();
   await service.runTurn({ userText: "第一句", systemPrompt: "你是状态测试角色。" });
   const state = service.state();
-  assert.ok(existsSync(join(directory, "state.json")));
+  assert.ok(existsSync(roleRuntimePathOf(directory, "state.json")));
   assert.ok(state.lastRound !== null);
   assert.ok(state.cumulative.totalIcp > 0);
 

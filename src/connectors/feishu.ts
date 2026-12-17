@@ -4,9 +4,8 @@
  * webhook 地址放 ui_state/connectors.json，不进 git；没配置时明确报未启用。
  */
 
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { writeFileAtomically } from "../common/atomic-write.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ToolDefinition } from "../tool/registry.ts";
 
 export interface ConnectorConfig {

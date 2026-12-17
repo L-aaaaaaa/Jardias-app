@@ -43,6 +43,7 @@ import type { CharacterState, RoleHint, RuntimeHint } from "../experience/state-
 import { createTurnJournal } from "../experience/turn-journal.ts";
 import { addUsage, estimateIcp, estimateTurnUsage, readUsage } from "../experience/usage-store.ts";
 import { appendEdit, readEdits } from "../experience/halt-and-edits.ts";
+import { ROLE_DATA_FILES } from "../character/role-paths.ts";
 import { extractSystemPrompt } from "../experience/system-prompt.ts";
 import { buildUserMediaParts, renderUserTurn } from "../experience/user-turn.ts";
 import { replaceIdentitySection } from "../character/system-prompt.ts";
@@ -206,9 +207,9 @@ export function createExperienceService(options: ExperienceServiceOptions): Expe
   let memoryActionsThisTurn = 0;
   const { policy, ipu, clock } = options;
   const characterDirectory = options.characterDirectory;
-  const historyStore: HistoryStore = createHistoryStore(join(characterDirectory, "history.json"));
-  const experienceStore: ExperienceStore = createExperienceStore(join(characterDirectory, "experience.md"));
-  const summariesDirectory = join(characterDirectory, "summaries");
+  const historyStore: HistoryStore = createHistoryStore(join(characterDirectory, ROLE_DATA_FILES.history));
+  const experienceStore: ExperienceStore = createExperienceStore(join(characterDirectory, ROLE_DATA_FILES.experience));
+  const summariesDirectory = join(characterDirectory, ROLE_DATA_FILES.summaries);
   const layerStore = createLayerStore({ directory: summariesDirectory, pyramid: "history" });
   const pyramid = createPyramid({ layerStore, ipu, policy, clock });
   const topicService = createTopicService({

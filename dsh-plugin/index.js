@@ -16,18 +16,20 @@ const CORE = {
   config: new URL("../src/config/ipu-config.ts", import.meta.url).href,
   ipuFile: fileURLToPath(new URL("../ipu_config.json", import.meta.url)),
   echo: new URL("../src/ipu/echo-ipu.ts", import.meta.url).href,
+  migrate: new URL("../src/character/migrate-role-runtime.ts", import.meta.url).href,
 };
 
 let loaded = null;
 
 async function core() {
   if (loaded) return loaded;
-  const [hostModule, clockModule, policyModule, configModule, echoModule] = await Promise.all([
+  const [hostModule, clockModule, policyModule, configModule, echoModule, migrateModule] = await Promise.all([
     import(CORE.host),
     import(CORE.clock),
     import(CORE.policy),
     import(CORE.config),
     import(CORE.echo),
+    import(CORE.migrate),
   ]);
   loaded = {
     createCharacterHost: hostModule.createCharacterHost,
@@ -36,6 +38,7 @@ async function core() {
     loadIPUConfig: configModule.loadIPUConfig,
     createIPUFromConfig: configModule.createIPUFromConfig,
     createEchoIPU: echoModule.createEchoIPU,
+    migrateRoleRuntimeData: migrateModule.migrateRoleRuntimeData,
   };
   return loaded;
 }
@@ -100,7 +103,16 @@ async function hostFor(config) {
   const workspaceDirectory = config.workspaceDirectory ?? fileURLToPath(new URL("../workspace", import.meta.url));
   const key = `${rootDirectory}`;
   if (hosts.has(key)) return hosts.get(key);
-  const { createCharacterHost, createSystemClock, DEFAULT_POLICY, loadIPUConfig, createIPUFromConfig, createEchoIPU } = await core();
+  const {
+    createCharacterHost,
+    createSystemClock,
+    DEFAULT_POLICY,
+    loadIPUConfig,
+    createIPUFromConfig,
+    createEchoIPU,
+    migrateRoleRuntimeData,
+  } = await core();
+  migrateRoleRuntimeData(rootDirectory);
   let ipu;
   let runtime;
   let catalog = [];
@@ -709,7 +721,6 @@ export function apply(ctx, config) {
     disposeRecall();
   };
 }
-
 
 
 

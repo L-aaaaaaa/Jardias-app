@@ -3,8 +3,8 @@
  * 使用本机 Edge/Chrome，不随核心启动；没装依赖时明确报错。
  */
 
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join, resolve, sep } from "node:path";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import type { RootDirectory } from "../tool/workspace.ts";
 import type { ToolDefinition } from "../tool/registry.ts";
 import { assertRealPathInside } from "../tool/path-guard.ts";

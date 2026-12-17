@@ -104,6 +104,7 @@ export JARDIAS_IPU=v4-flash
 默认状态写在进程工作目录下：
 
 - `character_data/` —— 角色、身份、经验文档、历史、摘要；
+- `runtime/` —— 宿主侧状态、用量、调用记录、缓存与上下文快照，和可迁移的角色目录分开；
 - `workspace/` —— 角色工具可访问的文件；
 - `library/` —— 用户提供的外部资料；
 - `ui_state/` —— 偏好、审批、任务与本地服务状态；
@@ -112,6 +113,8 @@ export JARDIAS_IPU=v4-flash
 
 这些目录默认被 git 忽略。请不要把它们提交到公开仓库。模型、媒体和连接器功能
 只会把数据发往你配置的供应商/端点；仓库本身不包含遥测服务。
+旧版本把宿主运行时文件写在角色目录内；启动时会自动迁移，也可以手动运行
+`npm run migrate:role-runtime`。
 
 ## 安全
 
@@ -123,7 +126,7 @@ export JARDIAS_IPU=v4-flash
 
 ```bash
 npm ci
-npm test            # 全量测试（647 项）
+npm test            # 全量测试（648 项）
 npm run typecheck   # TypeScript 类型检查
 npm run test:usage  # 用量插件归因/价目测试
 npm run test:preflight

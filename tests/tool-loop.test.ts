@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { tempCharacterDirectory } from "./support/temp-character.ts";
 import { createSteppingClock } from "../src/common/clock.ts";
 import type { PyramidPolicy } from "../src/data-shape/config.ts";
 import { createFakeIPU } from "../src/ipu/fake-ipu.ts";
@@ -123,7 +124,7 @@ test("工具目录与解析：目录含所有工具，解析只认 tool 代码�
 });
 
 test("集成：模型通过 recall_topic 取回原文再作答", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-loop-"));
+  const directory = tempCharacterDirectory("jardias3-loop-");
   const clock = createSteppingClock("2026-08-03 11:41:12");
   const ipu = createFakeIPU([
     '```tool\n{"name":"recall_topic","arguments":{"time_ranges":[["2026-08-01 10:00:00","2026-08-01 10:00:30"]]}}\n```',

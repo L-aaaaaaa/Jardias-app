@@ -112,6 +112,7 @@ change the bind host or share the port.
 By default, state is written next to the process working directory:
 
 - `character_data/` — roles, identity, experience documents, history, summaries;
+- `runtime/` — host-side state, usage, call records, caches and context snapshots, kept separate from the portable role folders;
 - `workspace/` — files the role's tools can access;
 - `library/` — user-supplied reference attachments;
 - `ui_state/` — preferences, approvals, jobs and local service state;
@@ -120,7 +121,9 @@ By default, state is written next to the process working directory:
 
 These paths are git-ignored. Keep them out of public repositories. Model,
 media and connector features send data only to the providers/endpoints you
-configure. There is no bundled telemetry service.
+configure. There is no bundled telemetry service. Older builds wrote host
+runtime files inside each role directory; startup migrates them automatically,
+or run `npm run migrate:role-runtime` explicitly.
 
 ## Security
 
@@ -133,7 +136,7 @@ the UI or installing untrusted plugins.
 
 ```bash
 npm ci
-npm test            # full test suite (647 tests)
+npm test            # full test suite (648 tests)
 npm run typecheck   # TypeScript type check
 npm run test:usage  # usage plugin attribution/pricing tests
 npm run test:preflight

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Separate portable role data from host runtime state: host files now live under
+  `runtime/<character root name>/<role>/`, with automatic migration of legacy
+  role-local files.
+- Centralize role and runtime paths and shared runtime/config data shapes.
+- Remove dead code, unused dependencies and scattered role-data literals.
+
 ## 0.1.0 — public core preview
 
 - Persistent role directories, experience document and summary pyramid.

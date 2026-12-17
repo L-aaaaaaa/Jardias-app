@@ -26,12 +26,6 @@ export function formatDatetime(date: Date): string {
   return `${day} ${clock}`;
 }
 
-/** 时间点是否落在闭区间内。 */
-export function rangeContainsTime(range: TimeRange, time: string): boolean {
-  const point = toEpochSeconds(time);
-  return point >= toEpochSeconds(range[0]) && point <= toEpochSeconds(range[1]);
-}
-
 /** 合并区间：相邻或重叠即合并，返回按起点升序的不相交集合。 */
 export function mergeRanges(ranges: TimeRange[]): TimeRange[] {
   if (ranges.length === 0) return [];

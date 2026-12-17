@@ -83,20 +83,6 @@ export function isToolEnabled(toolName: string, groups: Set<string> = activeTool
   return groups.has(groupOf(toolName).id);
 }
 
-/** 块 2 用的工具清单：按组聚合，并标明可用/未加载。 */
-export function groupTools(
-  toolNames: readonly string[],
-  groups: Set<string> = activeToolGroups(),
-): Array<{ group: ToolGroup; tools: string[]; loaded: boolean }> {
-  const result: Array<{ group: ToolGroup; tools: string[]; loaded: boolean }> = [];
-  for (const group of TOOL_GROUPS) {
-    const tools = toolNames.filter((name) => groupOf(name).id === group.id);
-    if (tools.length === 0) continue;
-    result.push({ group, tools, loaded: groups.has(group.id) });
-  }
-  return result;
-}
-
 /**
  * 常驻工具的**功能域**：只用于经验文档的排版，不参与加载与权限判断。
  *

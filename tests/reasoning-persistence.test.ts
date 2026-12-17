@@ -3,13 +3,14 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { tempCharacterDirectory } from "./support/temp-character.ts";
 import { createSteppingClock } from "../src/common/clock.ts";
 import { DEFAULT_POLICY } from "../src/data-shape/config.ts";
 import { createEchoIPU } from "../src/ipu/echo-ipu.ts";
 import { createExperienceService } from "../src/plugins/experience-plugin.ts";
 
 test("思考落库：带工具轮的回合把 reasoning 挂在最终回复上", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-reasoning-"));
+  const directory = tempCharacterDirectory("jardias3-reasoning-");
   const service = createExperienceService({
     characterDirectory: directory,
     policy: DEFAULT_POLICY,
@@ -41,7 +42,7 @@ test("思考落库：带工具轮的回合把 reasoning 挂在最终回复上", 
 });
 
 test("思考落库：审批/工具等待期间流式 reasoning 也写进历史", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-reasoning-live-"));
+  const directory = tempCharacterDirectory("jardias3-reasoning-live-");
   const service = createExperienceService({
     characterDirectory: directory,
     policy: DEFAULT_POLICY,
@@ -80,7 +81,7 @@ test("思考落库：审批/工具等待期间流式 reasoning 也写进历史",
 });
 
 test("思考落库：多工具轮只保存每轮新增 reasoning，不累计重复", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-reasoning-dedupe-"));
+  const directory = tempCharacterDirectory("jardias3-reasoning-dedupe-");
   const service = createExperienceService({
     characterDirectory: directory,
     policy: DEFAULT_POLICY,

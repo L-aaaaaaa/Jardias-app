@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { tempCharacterDirectory } from "./support/temp-character.ts";
 import { createSteppingClock } from "../src/common/clock.ts";
 import { DEFAULT_POLICY } from "../src/data-shape/config.ts";
 import { createFakeIPU } from "../src/ipu/fake-ipu.ts";
@@ -60,7 +61,7 @@ const ESSAY_AT = "2026-12-09 10:05:00";
 const ESSAY_RANGE: [string, string] = ["2026-12-09 10:05:00", "2026-12-09 10:05:00"];
 
 function createFixture(summaries: string[]) {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-memory-selective-"));
+  const directory = tempCharacterDirectory("jardias3-memory-selective-");
   const ipu = createFakeIPU(summaries);
   const service = createExperienceService({
     characterDirectory: directory,

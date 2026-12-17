@@ -7,8 +7,9 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { writeFileAtomically } from "../common/atomic-write.ts";
+import { ROLE_RUNTIME_FILES, roleRuntimePathOf } from "../character/role-paths.ts";
+import type { RuntimeTunables } from "../data-shape/runtime.ts";
 
 export interface StateRound {
   at: string;
@@ -44,10 +45,10 @@ export interface CharacterState {
   updatedAt: string;
 }
 
-const FILE_NAME = "state.json";
+const FILE_NAME = ROLE_RUNTIME_FILES.state;
 
 function pathOf(characterDirectory: string): string {
-  return join(characterDirectory, FILE_NAME);
+  return roleRuntimePathOf(characterDirectory, FILE_NAME);
 }
 
 function numberField(value: unknown): number {
@@ -153,17 +154,11 @@ export interface CurrentContextHint {
 }
 
 /** 运行时配置：易变但频率低于智点，放在状态块最前面。 */
-export interface RuntimeHint {
+export interface RuntimeHint extends RuntimeTunables {
   provider?: string;
   ipu?: string;
   model?: string;
-  temperature?: number;
-  topP?: number;
-  maxIcp?: number;
   contextTokens?: number;
-  thinkingMode?: string;
-  reasoningEffort?: string;
-  thinkingEnabled?: boolean;
 }
 
 export interface RoleHint {

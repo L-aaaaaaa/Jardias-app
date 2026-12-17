@@ -5,37 +5,24 @@
  * 调用结果统一是"给模型看的一段人话"，不是异常堆栈。
  */
 
+import type { RuntimeOverride, RuntimeTunables } from "../data-shape/runtime.ts";
+
 export interface ParameterSchema {
   type: "string" | "number" | "boolean" | "array";
   required?: boolean;
   description?: string;
 }
 
-export interface RuntimeView {
+export interface RuntimeView extends RuntimeTunables {
   provider: string;
   ipu: string;
   model?: string;
-  temperature?: number;
-  topP?: number;
-  maxIcp?: number;
-  thinkingMode?: string;
-  reasoningEffort?: string;
-  thinkingEnabled?: boolean;
   /** 当前模型支持的思考档位；没有就不做模型级限制。 */
   reasoningEfforts?: string[];
   capabilities?: string[];
 }
 
-export interface RuntimePatch {
-  provider?: string;
-  ipu?: string;
-  temperature?: number;
-  topP?: number;
-  maxIcp?: number;
-  thinkingMode?: string;
-  reasoningEffort?: string;
-  thinkingEnabled?: boolean;
-}
+export type RuntimePatch = RuntimeOverride;
 
 export interface RuntimeCapability {
   /** 当前可切换的智能基元组合。 */

@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { tempCharacterDirectory } from "./support/temp-character.ts";
 import { createSteppingClock } from "../src/common/clock.ts";
 import { DEFAULT_POLICY } from "../src/data-shape/config.ts";
 import type { ExperienceDocument } from "../src/data-shape/experience.ts";
@@ -15,7 +16,7 @@ import { createFakeIPU } from "../src/ipu/fake-ipu.ts";
 import { createExperienceService } from "../src/plugins/experience-plugin.ts";
 
 test("端到端：追加历史 → 渲染经验文档 → 落盘 → 读回 → 拼装消息", () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-flow-"));
+  const directory = tempCharacterDirectory("jardias3-flow-");
   const historyStore = createHistoryStore(join(directory, "history.json"));
   const experienceStore = createExperienceStore(join(directory, "experience.md"));
 
@@ -50,7 +51,7 @@ test("端到端：追加历史 → 渲染经验文档 → 落盘 → 读回 → 
 });
 
 test("端到端：重渲染幂等，界面与文件同源", () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-flow-"));
+  const directory = tempCharacterDirectory("jardias3-flow-");
   const historyStore = createHistoryStore(join(directory, "history.json"));
   const experienceStore = createExperienceStore(join(directory, "experience.md"));
   historyStore.append({ role: "user", text: "一句话", time: "2026-07-29 22:43:55" });
@@ -77,7 +78,7 @@ test("端到端：重渲染幂等，界面与文件同源", () => {
 });
 
 test("状态真的发给模型，并且排在近期历史之后", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-state-"));
+  const directory = tempCharacterDirectory("jardias3-state-");
   const ipu = createFakeIPU(["收到。", "收到。"]);
   const service = createExperienceService({
     characterDirectory: directory,

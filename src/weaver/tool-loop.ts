@@ -420,7 +420,7 @@ async function runNativeLoop(options: ToolLoopOptions, input: ToolLoopInput): Pr
     const roundPricing = options.pricingFor?.() ?? options.pricing;
     const roundUsage = addUsage(
       result.usage
-        ? usageFromTokens(result.usage, result.reasoning ?? "", result.content ?? "", roundPricing)
+        ? usageFromTokens(result.usage, result.reasoning ?? "", roundPricing)
         : estimateTurnUsage(roundInput, result.reasoning ?? "", result.content ?? ""),
     );
     options.onCall?.({

@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { tempCharacterDirectory } from "./support/temp-character.ts";
 import { createSystemClock } from "../src/common/clock.ts";
 import { DEFAULT_POLICY } from "../src/data-shape/config.ts";
 import { createEchoIPU } from "../src/ipu/echo-ipu.ts";
@@ -42,7 +43,7 @@ test("工具循环：服务端搜索会作为事件推给界面", async () => {
 });
 
 test("服务端搜索：结果落进历史，刷新后可从轨迹/历史回看", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-search-history-"));
+  const directory = tempCharacterDirectory("jardias3-search-history-");
   const service = createExperienceService({
     characterDirectory: directory,
     policy: DEFAULT_POLICY,

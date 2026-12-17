@@ -79,7 +79,7 @@ export interface ExperienceDocument {
    */
   historyMedia?: Array<{ attachmentId: string; part: IPUMessagePart }>;
   /**
-   * 块 1（历史）的 append-only 前缀（持久化在角色目录 context/msg1-prefix.json）。
+ * 块 1（历史）的 append-only 前缀（持久化在宿主 runtime/<角色根目录名>/<角色>/cache/msg1-prefix.json）。
    *
    * 有值时块 1 直接用 `prefix`，不再从 `recent` 全量重渲染——这是缓存命中率的关键。
    * 只有摘要变化 / 用户编辑 / rollback 摘要 / 归档这类真正改变旧内容的事件才会触发全量重建。

@@ -18,7 +18,6 @@ export interface MarketOptions {
   url?: string;
   npmRegistry?: string;
   fetchImpl?: typeof fetch;
-  maxAgeMilliseconds?: number;
 }
 
 export interface Market {
@@ -90,7 +89,6 @@ export function createMarket(options: MarketOptions): Market {
   const url = options.url ?? "https://awesome-dsh-plugin.com/plugins.json";
   const registry = (options.npmRegistry ?? "https://registry.npmjs.org").replace(/\/+$/, "");
   const fetchImpl = options.fetchImpl ?? fetch;
-  const maxAge = options.maxAgeMilliseconds ?? 24 * 60 * 60 * 1000;
   let memory: CachedIndex | null = null;
 
   function readCache(): CachedIndex | null {

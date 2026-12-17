@@ -46,19 +46,19 @@ import { createMetrics } from "../common/metrics.ts";
 import type { Metrics, MetricsSnapshot } from "../common/metrics.ts";
 import { createCharacterDirectory, validateCharacterName } from "../character/create.ts";
 import { readCharacterConfig, updateIdentityPrompt } from "../character/config-store.ts";
+import { ROLE_RUNTIME_FILES, roleRuntimeDirectoryOf } from "../character/role-paths.ts";
 import { createDevTools } from "../tool/dev-tools.ts";
 import { buildSystemPrompt } from "../character/system-prompt.ts";
 import type { IPUCatalogEntry, RuntimeConfig } from "../character/system-prompt.ts";
 import type { IPUConfigFile } from "../config/ipu-config.ts";
 import { resolveIPUSelection } from "../config/ipu-config.ts";
 import { createYinao } from "../yinao/runtime.ts";
-import { stripForeignToolMarkup } from "../ipu/tool-markup.ts";
 import { createDynamicIPU } from "../ipu/dynamic-ipu.ts";
 import { createContextFrame } from "../experience/context-frame.ts";
 import { renderRuntimeText } from "../experience/state-store.ts";
 import { readRuntimeOverride, writeRuntimeOverride } from "../config/runtime-overrides.ts";
 import { appendCallEvent, readCallEvents, type CallEvent } from "../experience/call-store.ts";
-import { appendEdit, readEdits, readHalt, writeHalt } from "../experience/halt-and-edits.ts";
+import { readEdits, readHalt, writeHalt } from "../experience/halt-and-edits.ts";
 import type { EditRecord, HaltState } from "../experience/halt-and-edits.ts";
 import type { RuntimeOverride } from "../config/runtime-overrides.ts";
 import type { IPUMessage, IPUToolSchema } from "../ipu/ipu.ts";
@@ -66,7 +66,6 @@ import { reviewWorkReport } from "../multi-character/supervisor.ts";
 import type { ReviewVerdict, WorkReport } from "../multi-character/supervisor.ts";
 import type { ToolRoundTranscript } from "../tool/tool-loop.ts";
 import type { ToolCallRecord } from "../weaver/tool-loop.ts";
-import { toIPUToolSchemas } from "../weaver/tool-loop.ts";
 import { createToolService } from "../tool/tool-service.ts";
 import { createPluginTools } from "../plugin-bundle/tools.ts";
 import type { PluginService } from "../plugin-bundle/service.ts";
@@ -147,7 +146,7 @@ export interface CharacterHostOptions {
   logFilePath?: string;
   /** 单轮工具调用上限；默认交给工具循环（20 次）。 */
   maxToolCallsPerTurn?: number;
-  /** 每次模型请求写经验文档快照（角色目录 context-snapshots/），用于和缓存命中对比。 */
+  /** 每次模型请求写经验文档快照（runtime/<角色根目录名>/<角色>/context-snapshots/），用于和缓存命中对比。 */
   contextSnapshots?: boolean;
   /** 全局/角色偏好；权限预设从这里取。 */
   preferences?: PreferencesStore;
@@ -879,7 +878,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
   /** 工具循环的生成器：工具服务在装配完成后才存在，所以走引用。 */
   function snapshotDirectoryOf(name: string, turnId: string): string | null {
     return options.contextSnapshots === true
-      ? join(options.rootDirectory, name, "context-snapshots", turnId)
+      ? join(roleRuntimeDirectoryOf(join(options.rootDirectory, name)), ROLE_RUNTIME_FILES.contextSnapshots, turnId)
       : null;
   }
 
@@ -965,7 +964,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
     ): ((frame: import("../experience/context-frame.ts").ContextFrame, onReasoning?: (delta: string) => void, signal?: AbortSignal, onEvent?: (event: import("../weaver/tool-loop.ts").ToolLoopEvent) => void) => Promise<string | { text: string; transcript: ToolRoundTranscript[]; reasoning?: string; usage?: import("../experience/usage-store.ts").TurnUsage; tokens?: import("../ipu/ipu.ts").IPUUsage; contextTokens?: number; cachedContextTokens?: number; serverSearches?: import("../ipu/ipu.ts").IPUServerSearch[] }>) | undefined {
     const tools = toolServiceRef;
     if (!tools) return undefined;
-    return async (frame: import("../experience/context-frame.ts").ContextFrame, onReasoning?: (delta: string) => void, signal?: AbortSignal, onEvent?: (event: import("../weaver/tool-loop.ts").ToolLoopEvent) => void) => {
+    return async (frame: import("../experience/context-frame.ts").ContextFrame, _onReasoning?: (delta: string) => void, signal?: AbortSignal, onEvent?: (event: import("../weaver/tool-loop.ts").ToolLoopEvent) => void) => {
       const initialRuntimeIPU = ipuFor(name);
       const runtimeIPU = createDynamicIPU(() => ipuFor(name), initialRuntimeIPU);
       const turnId = `${name}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -1305,15 +1304,6 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       }
     }
     return results;
-  }
-
-  /** 等角色空闲；跨角色投递不该因为对方正忙就丢。 */
-  async function waitForIdle(name: string, timeoutMilliseconds: number): Promise<void> {
-    const deadline = Date.now() + timeoutMilliseconds;
-    while (runningCharacters.has(name)) {
-      if (Date.now() >= deadline) throw new Error(`角色 ${name} 正在处理中，稍后再试`);
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
   }
 
   async function sendToCharacter(input: { from: string; to: string; text: string }) {

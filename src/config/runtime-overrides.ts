@@ -1,28 +1,20 @@
 /**
  * 每个角色的运行时覆盖：换智能基元、调温度。
  *
- * 落在角色目录的 runtime.json 里，和人物志分开——它是运行参数，不是身份。
+ * 落在宿主 runtime/<角色根目录名>/<角色>/runtime.json 里，和角色目录分开——它是运行参数，不是身份。
  */
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { writeFileAtomically } from "../common/atomic-write.ts";
+import { ROLE_RUNTIME_FILES, roleRuntimePathOf } from "../character/role-paths.ts";
+import type { RuntimeOverride } from "../data-shape/runtime.ts";
 
-export interface RuntimeOverride {
-  provider?: string;
-  ipu?: string;
-  temperature?: number;
-  topP?: number;
-  maxIcp?: number;
-  thinkingMode?: string;
-  reasoningEffort?: string;
-  thinkingEnabled?: boolean;
-}
+export type { RuntimeOverride } from "../data-shape/runtime.ts";
 
-const FILE_NAME = "runtime.json";
+const FILE_NAME = ROLE_RUNTIME_FILES.runtime;
 
 export function readRuntimeOverride(characterDirectory: string): RuntimeOverride {
-  const path = join(characterDirectory, FILE_NAME);
+  const path = roleRuntimePathOf(characterDirectory, FILE_NAME);
   if (!existsSync(path)) return {};
   try {
     const parsed = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
@@ -56,12 +48,6 @@ export function writeRuntimeOverride(characterDirectory: string, patch: RuntimeO
     ...(merged.reasoningEffort ? { reasoning_effort: merged.reasoningEffort } : {}),
     ...(merged.thinkingEnabled !== undefined ? { thinking_enabled: merged.thinkingEnabled } : {}),
   };
-  writeFileAtomically(join(characterDirectory, FILE_NAME), `${JSON.stringify(wire, null, 2)}\n`);
+  writeFileAtomically(roleRuntimePathOf(characterDirectory, FILE_NAME), `${JSON.stringify(wire, null, 2)}\n`);
   return merged;
 }
-
-export function clearRuntimeOverride(characterDirectory: string, key: keyof RuntimeOverride): RuntimeOverride {
-  return writeRuntimeOverride(characterDirectory, { [key]: undefined } as RuntimeOverride);
-}
-
-

@@ -14,8 +14,8 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
 import { writeFileAtomically } from "../common/atomic-write.ts";
+import { ROLE_RUNTIME_FILES, roleRuntimePathOf } from "../character/role-paths.ts";
 import type { Msg1Snapshot, Msg1Watermark } from "../data-shape/experience.ts";
 import type { HistoryMessage } from "../data-shape/message.ts";
 import type { SummaryEntry } from "../data-shape/summary.ts";
@@ -57,7 +57,7 @@ export function canAppend(prev: Msg1Watermark, next: Msg1Watermark, recent: Hist
 }
 
 function filePath(characterDirectory: string): string {
-  return join(characterDirectory, "context", "msg1-prefix.json");
+  return roleRuntimePathOf(characterDirectory, ROLE_RUNTIME_FILES.msg1Prefix);
 }
 
 /** 读上一轮的前缀快照；文件缺失/损坏都返回 null（下一轮按全量重建处理）。 */

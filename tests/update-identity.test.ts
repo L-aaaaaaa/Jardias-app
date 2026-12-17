@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { tempCharacterDirectory } from "./support/temp-character.ts";
 import { createSteppingClock } from "../src/common/clock.ts";
 import type { PyramidPolicy } from "../src/data-shape/config.ts";
 import { createFakeIPU } from "../src/ipu/fake-ipu.ts";
@@ -14,7 +15,7 @@ import type { ToolContext } from "../src/tool/registry.ts";
 const policy: PyramidPolicy = { triggerRounds: 100, levelThreshold: 2, compressionRatio: 0.33, maxLevel: 3 };
 
 test("自我手术：update_identity 改写块 0，并且下一轮真的用新身份", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-identity-"));
+  const directory = tempCharacterDirectory("jardias3-identity-");
   const ipu = createFakeIPU(["好的"]);
   const service = createExperienceService({
     characterDirectory: directory,
@@ -43,7 +44,7 @@ test("自我手术：update_identity 改写块 0，并且下一轮真的用新�
 });
 
 test("自我手术：空身份被拒绝，块 0 不变", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-identity-"));
+  const directory = tempCharacterDirectory("jardias3-identity-");
   const service = createExperienceService({
     characterDirectory: directory,
     policy,
@@ -62,7 +63,7 @@ test("自我手术：空身份被拒绝，块 0 不变", async () => {
 
 
 test("自我手术：回合内改身份后，回合结束时不会被旧提示词覆盖", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "jardias3-identity-"));
+  const directory = tempCharacterDirectory("jardias3-identity-");
   const service = createExperienceService({
     characterDirectory: directory,
     policy,
