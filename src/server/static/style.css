@@ -3624,3 +3624,172 @@ a {
     font-size: 10px;
   }
 }
+
+/* ── 移动端紧凑头部 ───────────────────────────────────────────
+   窄屏把顶栏和角色栏各收成一行：品牌 + 搜索同一行，角色名 + 上下文 +
+   用量 / 文件 / 更多同一行。记忆统计在窄屏收起，给对话内容让出高度。 */
+
+@media (max-width: 900px) {
+  .topbar {
+    height: 50px;
+    padding: 0 12px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .brand {
+    flex: none;
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 14px;
+  }
+  .brand-text h1 {
+    font-size: 14px;
+  }
+  .subtitle {
+    display: none;
+  }
+  .topbar-right {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+  .header-search {
+    width: 100%;
+    max-width: 420px;
+    margin-left: auto;
+  }
+
+  .chat-header {
+    padding: 8px 12px;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .chat-header .sidebar-toggle {
+    width: 32px;
+    height: 30px;
+    font-size: 15px;
+  }
+  .chat-header .chat-title-wrap {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .chat-header .chat-title {
+    min-width: 0;
+  }
+  .chat-header #context-stats {
+    display: none;
+  }
+  .chat-header .context-usage-wrap {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 4px;
+  }
+  .chat-header .context-usage {
+    min-width: 0;
+  }
+  .chat-header .context-meter {
+    flex: none;
+    width: 72px;
+  }
+  .chat-header .chat-header-plugins {
+    order: 3;
+    flex: 0 0 auto;
+    max-width: none;
+    padding: 0;
+  }
+  .chat-header .actions {
+    order: 4;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    overflow: visible;
+    justify-content: flex-end;
+    padding-bottom: 0;
+  }
+  .chat-header .actions .button {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .chat-header .actions .actions-divider {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    height: 46px;
+    padding: 0 10px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+  .brand-text h1 {
+    font-size: 13px;
+  }
+  .header-search {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .chat-header {
+    padding: 7px 10px;
+  }
+  .chat-header .chat-title {
+    font-size: 14px;
+  }
+  .chat-header #context-usage {
+    display: none;
+  }
+  .chat-header .context-meter {
+    width: 56px;
+  }
+  .chat-header .chat-header-plugins .jardias-usage-button {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+  .chat-header .actions .button {
+    padding: 0 7px;
+  }
+  .chat-header .sidebar-toggle {
+    width: 30px;
+    height: 30px;
+  }
+  .composer {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 14px;
+  }
+  .composer textarea {
+    flex: 1 1 0;
+    order: 0;
+    min-height: 34px;
+    max-height: 120px;
+    padding: 7px 2px;
+  }
+  .composer-attachments {
+    order: -2;
+    flex: 0 0 100%;
+  }
+  .composer-tool {
+    width: 36px;
+    height: 36px;
+  }
+  #record-button {
+    margin-left: 0;
+  }
+  #send-button {
+    height: 36px;
+    padding: 0 14px;
+  }
+}

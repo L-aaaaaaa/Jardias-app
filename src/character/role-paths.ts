@@ -27,6 +27,7 @@ export const ROLE_RUNTIME_FILES = {
   state: "state.json",
   usage: "usage.json",
   calls: "calls.jsonl",
+  inbox: "inbox.json",
   msg1Prefix: "cache/msg1-prefix.json",
   attributionOverrides: "cache-attribution-overrides.json",
   contextSnapshots: "context-snapshots",

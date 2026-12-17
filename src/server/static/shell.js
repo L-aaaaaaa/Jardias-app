@@ -200,6 +200,9 @@
         seenCount = history.messages.length;
         emit("history:updated", { name: current, messages: history.messages });
       }
+      const runtime = await fetchJson(`/api/characters/${encodeURIComponent(current)}/runtime`).catch(() => ({}));
+      if (state.current !== current) return;
+      emit("runtime:updated", { name: current, running: runtime.running === true });
       const experience = await fetchJson(`/api/characters/${encodeURIComponent(current)}/experience`);
       if (state.current !== current) return;
       emit("experience:updated", { name: current, markdown: experience.markdown, stats: experience.stats });

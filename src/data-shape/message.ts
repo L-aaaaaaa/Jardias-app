@@ -65,6 +65,8 @@ export interface HistoryMessage {
   source?: string;
   /** 投递元数据：这条消息经过了几次角色间传递。不是处理状态。 */
   hop?: number;
+  /** 可选的投递幂等标识；用于跨角色消息在重启恢复时避免重复投递。 */
+  deliveryId?: string;
   /** role=assistant 时可能有：这一轮发起的工具调用。 */
   toolCalls?: HistoryToolCall[];
   /** role=tool 时必填：对应哪一次调用。 */

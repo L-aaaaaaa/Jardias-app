@@ -46,6 +46,9 @@
       const steerQueue = [];
       let liveTurnElement = null;
       let liveRenderPending = null;
+      let followConversation = true;
+      let lastRenderedCharacter = null;
+      const FOLLOW_THRESHOLD = 24;
       let pendingImages = [];
       let pendingFiles = [];
       let pendingVideos = [];
@@ -258,6 +261,12 @@
         if (lightboxImage) lightboxImage.removeAttribute("src");
       }
       let contextLimit = null;
+      let remoteRunning = false;
+
+      function syncStopButton() {
+        if (!stopButton) return;
+        stopButton.hidden = !(activeController || remoteRunning);
+      }
       const THINKING_MODES = ["hidden", "final", "compact", "standard", "full"];
       const THINKING_LABEL_KEYS = {
         hidden: "thinkingModeHidden",
@@ -341,8 +350,12 @@
         try {
           const payload = await ctx.api.fetchJson(`/api/characters/${encodeURIComponent(name)}/runtime`);
           contextLimit = payload.runtime?.contextTokens ?? payload.contextTokens ?? null;
+          remoteRunning = payload.running === true;
+          syncStopButton();
         } catch {
           contextLimit = null;
+          remoteRunning = false;
+          syncStopButton();
         }
       }
 
@@ -1497,16 +1510,30 @@
         }
         return section;
       }
+      function conversationNearBottom() {
+        return conversation.scrollHeight - conversation.scrollTop - conversation.clientHeight <= FOLLOW_THRESHOLD;
+      }
+
+      function onConversationScroll() {
+        followConversation = conversationNearBottom();
+      }
+
       function scrollBottom() {
+        if (!followConversation) return;
         conversation.scrollTop = conversation.scrollHeight;
         if (typeof setTimeout === "function") {
           setTimeout(() => {
+            if (!followConversation) return;
             conversation.scrollTop = conversation.scrollHeight;
           }, 30);
         }
       }
 
       function renderConversation(messages) {
+        const sameCharacter = lastRenderedCharacter === ctx.state.current;
+        const previousScrollTop = conversation.scrollTop;
+        const shouldFollow = !sameCharacter || followConversation;
+        lastRenderedCharacter = ctx.state.current;
         allMessages = messages;
         const preservedFloating = floatingApprovalCard?.dataset?.character === ctx.state.current
           ? floatingApprovalCard
@@ -1549,6 +1576,9 @@
             cached = lastToolRound?.usage?.cachedInputTokens;
           }
           updateContextUsage(used, cached);
+        } else {
+          // 没有带用量的历史（新建角色、空历史、切换角色）时，顶栏不能继续显示上一个角色的占用。
+          updateContextUsage(0, 0);
         }
         clearAllApprovalWatchers();
         liveTurn = null;
@@ -1556,7 +1586,13 @@
         // 二次渲染不能把已经挂出的兜底审批卡清掉；否则会短暂消失，等 3 秒轮询才回来。
         if (preservedFloating) conversation.append(preservedFloating);
         void syncPendingApprovals();
-        scrollBottom();
+        if (shouldFollow) {
+          followConversation = true;
+          scrollBottom();
+        } else {
+          followConversation = false;
+          conversation.scrollTop = previousScrollTop;
+        }
         // 插话队列：本轮结束后按顺序发出。
         if (steerQueue.length > 0 && ctx.state.current) {
           const next = steerQueue.shift();
@@ -2066,9 +2102,11 @@
         sendButton.disabled = true;
         if (stopButton) stopButton.hidden = false;
         activeController = new AbortController();
+        syncStopButton();
         status.textContent = ctx.t("running");
 
         const now = new Date().toLocaleString("zh-CN");
+        followConversation = true;
         liveTurn = {
           key: "live",
           user: [{
@@ -2137,8 +2175,8 @@
           }
         } finally {
           sendButton.disabled = false;
-          if (stopButton) stopButton.hidden = true;
           activeController = null;
+          syncStopButton();
         }
       }
 
@@ -2263,6 +2301,10 @@
         void syncPendingApprovals();
       });
       const offUpdated = ctx.on("history:updated", ({ messages }) => appendMissing(messages));
+      const offRuntime = ctx.on("runtime:updated", ({ running }) => {
+        remoteRunning = running === true;
+        syncStopButton();
+      });
       const offApprovals = ctx.on("approvals:refresh", () => {
         // 从右上角弹窗做了决定时，行内卡片也要跟着变成"已批准/已驳回"。
         approvalCache = null;
@@ -2468,6 +2510,7 @@
       document.addEventListener("dragover", onDragOver);
       document.addEventListener("drop", onDrop);
       conversation.addEventListener("contextmenu", onContextMenu);
+      conversation.addEventListener("scroll", onConversationScroll, { passive: true });
       if (stopButton) stopButton.addEventListener("click", stopGeneration);
       lightboxClose?.addEventListener("click", closeImage);
       lightbox?.addEventListener("click", onLightboxClick);
@@ -2482,6 +2525,8 @@
       thinkingButton?.addEventListener("click", cycleThinkingMode);
       thinkingLabel();
       const offSelected = ctx.on("character:selected", () => {
+        remoteRunning = false;
+        syncStopButton();
         void refreshRuntimeLimit();
       });
       pendingApprovalTimer = setInterval(() => void syncPendingApprovals(), 3000);
@@ -2514,6 +2559,7 @@
       clearAllApprovalWatchers();
           offLoaded();
           offUpdated();
+          offRuntime();
           offApprovals();
       offFailed();
       offJump();
@@ -2537,6 +2583,7 @@
       fileInput?.removeEventListener("change", onFileInputChange);
       videoInput?.removeEventListener("change", onVideoInputChange);
       conversation.removeEventListener("contextmenu", onContextMenu);
+      conversation.removeEventListener("scroll", onConversationScroll);
       composer?.removeEventListener("dragover", onDragOver);
       composer?.removeEventListener("drop", onDrop);
       conversation.removeEventListener("dragover", onDragOver);

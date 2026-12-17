@@ -13,7 +13,7 @@ It is not a thin chat wrapper. The runtime includes a tool loop, approvals, a su
 
 ![Jardias web interface with a synthetic demo role](docs/screenshot.png)
 
-*Synthetic demo: a role starts planning a community reading club. All screenshots in this README come from one synthetic demo story with two roles — 演示角色 (demo role) and 审阅员 (reviewer) — and contain no real character or user data.*
+*Synthetic demo: a role starts planning a community reading club. The feature scenes come from one synthetic demo story with two roles — 演示角色 (demo role) and 审阅员 (reviewer); the Werewolf scenes come from a two-game test run. All screenshots contain no real character or user data.*
 
 > Status: early public preview. The API and data formats may still change. Private character data, conversation logs, development notes and benchmark material are deliberately not part of this repository.
 
@@ -96,6 +96,26 @@ A role's identity and runtime configuration are part of its context, so the mode
 
 The framework does not decide when a role should archive, switch models, or stop. It applies the role's decisions atomically and reversibly: history is never deleted, archived views can be recalled, and scheduled triggers re-enter the normal conversation flow instead of running an opaque background script.
 
+## Two-message Werewolf demo
+
+With a role running, send the first message:
+
+> Host an all-AI Werewolf game; I only watch. You may use only the character-creation and role-message tools—no other tools and no existing roles. You are the judge and control the entire flow, including edge cases. After a winner is decided, give a full recap.
+
+After the first game ends, send the second message:
+
+> Have one of the losers be the judge for the next game; everyone else, including you, plays
+
+![The second message hands judging to a previous loser](docs/scene-werewolf-handoff.png)
+
+*Test-run data. After the first game, 小明 steps down as judge and joins the second game as a player. 小明 chooses 阿澈, a loser from the previous game, as the next judge; 阿澈 accepts the handoff.*
+
+![The new judge's final recap](docs/scene-werewolf-judge.png)
+
+*Test-run data. 阿澈 runs the second game as judge and closes with a full recap and result table.*
+
+The demo deliberately leaves the cast, rules and judge handoff to the roles themselves. There is no Werewolf-specific role template, game loop or task graph; the judge uses the same built-in character tools (`create_character` and `send_to_character`) as any other multi-role task, and no extra plugin or configuration is needed. For the second game, a loser becomes judge and the original judge joins as a player; every role keeps its own identity and memory across the handoff. If the per-turn tool limit stops the game, reply `continue` and it resumes from its role history.
+
 ## Design background
 
 The Python reference implementation and the full paper collection are in the [original Jardias repository](https://github.com/L-aaaaaaa/Jardias). The core design was written up as Zenodo preprints; their earliest publication dates are:
@@ -170,6 +190,8 @@ export JARDIAS_IPU=v4-flash
 ```
 
 See [`.env.example`](.env.example) for the common runtime variables; it is a template for your shell environment (the app does not load `.env` by itself). The web server binds to `127.0.0.1` by default. Set `JARDIAS_AUTH_TOKEN` if you change the bind host or share the port.
+
+For the end-to-end two-game showcase, see [Two-message Werewolf demo](#two-message-werewolf-demo).
 
 ## Data and privacy
 

@@ -45,10 +45,12 @@ test("停止生成：中断在途回合，空闲时返回 false", async () => {
 
   const pending = host.chat.send({ name: "取消角色", text: "慢慢回答" });
   await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(host.isRunning("取消角色"), true);
   assert.equal(host.cancelTurn("取消角色"), true);
 
   const outcome = await pending;
   assert.equal(outcome.ok, false);
   assert.match(String(outcome.error ?? ""), /abort|停止/i);
+  assert.equal(host.isRunning("取消角色"), false);
   assert.equal(host.cancelTurn("取消角色"), false);
 });

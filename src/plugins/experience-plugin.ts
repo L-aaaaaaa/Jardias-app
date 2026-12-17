@@ -60,6 +60,7 @@ export interface AppendMessageRequest {
   source?: string;
   hidden?: boolean;
   hop?: number;
+  deliveryId?: string;
   attachments?: import("../data-shape/message.ts").MessageAttachment[];
 }
 
@@ -69,6 +70,8 @@ export interface TurnInput {
   userText?: string;
   /** 外部来源标识；直接用户输入时为空。 */
   source?: string;
+  /** 跨角色投递的幂等标识，随用户消息一起落盘。 */
+  deliveryId?: string;
   /** 本轮用户图片的 data URL（历史只存 attachments 引用）。 */
   images?: string[];
   videos?: string[];
@@ -308,6 +311,7 @@ export function createExperienceService(options: ExperienceServiceOptions): Expe
           text: input.userText,
           time: clock.now(),
           ...(input.source ? { source: input.source } : {}),
+          ...(input.deliveryId ? { deliveryId: input.deliveryId } : {}),
           ...(input.attachments ? { attachments: input.attachments } : {}),
         })
       : undefined;

@@ -130,6 +130,8 @@ export interface ChatServiceOptions {
   /** 一轮成功后保存轨迹（内存环形缓冲）。 */
   onTrace?: (trace: TurnTrace) => void;
   tools?: ToolService;
+  /** 单轮工具调用上限；不给则使用工具循环默认值（20）。 */
+  maxToolCallsPerTurn?: number;
   /** 角色级串行：由宿主提供，保证同一角色同时只跑一个 turn。 */
   withLock?: <T>(name: string, work: () => Promise<T>) => Promise<T>;
 }
@@ -367,6 +369,7 @@ export function createChatService(options: ChatServiceOptions): ChatService {
           ...(options.onModelResponse
             ? { onResponse: (info: { round: number; inputTokens?: number; cachedInputTokens?: number; outputTokens?: number }) => options.onModelResponse!(name, turnId, info) }
             : {}),
+          ...(typeof options.maxToolCallsPerTurn === "number" ? { maxToolCalls: options.maxToolCallsPerTurn } : {}),
           onEvent,
           ...(signal ? { signal } : {}),
           ...(onEvent

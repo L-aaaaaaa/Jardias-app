@@ -101,7 +101,7 @@ function makeElement(tag: string): any {
   return element;
 }
 
-function runClient(historyMessages?: any[], experienceMarkdown?: string, search = "", approvals?: any[]): Map<string, any> {
+function runClient(historyMessages?: any[], experienceMarkdown?: string, search = "", approvals?: any[], runtimeRunning = false): Map<string, any> {
   const html = readFileSync(join(ROOT, "src/server/static/index.html"), "utf8");
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]);
   const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
@@ -200,7 +200,7 @@ function runClient(historyMessages?: any[], experienceMarkdown?: string, search 
       catalog: [{ provider: "deepseek", ipus: [{ name: "v4-flash", model: "deepseek-v4-flash", caps: ["text"] }] }],
     },
     "/api/characters/%E6%B5%8B%E8%AF%95A/identity": { identity: { system_prompt: "你是测试A。", title: "测试头衔" } },
-    "/api/characters/%E6%B5%8B%E8%AF%95A/runtime": { runtime: { provider: "deepseek", ipu: "v4-flash", temperature: 1, contextTokens: 1000 } },
+    "/api/characters/%E6%B5%8B%E8%AF%95A/runtime": { runtime: { provider: "deepseek", ipu: "v4-flash", temperature: 1, contextTokens: 1000 }, running: runtimeRunning },
     "/api/runtime": { runtime: { ipu: { configured: true, provider: "deepseek", ipu: "v4-flash", model: "m" } } },
     "/api/commands": {
       commands: [
@@ -522,6 +522,12 @@ test("客户端：停止按钮对应的 hook 存在", async () => {
   assert.equal(typeof hooks.chat.stopGeneration, "function");
 });
 
+test("客户端：后台回合运行时也显示停止按钮", async () => {
+  const elements = runClient(undefined, undefined, "", undefined, true);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(elements.get("stop-button").hidden, false);
+});
+
 test("客户端：指标页与时策页能渲染", async () => {
   const elements = runClient();
   await new Promise((resolve) => setTimeout(resolve, 200));
@@ -579,6 +585,35 @@ test("客户端：长历史只渲染最近 200 条，可展开更早", async () 
   assert.match(textOf(conversation), /显示更早的 50 条/);
   lastSandbox.window.Jardias.hooks.chat.loadEarlier();
   assert.equal(conversation.children.length, 125);
+});
+
+test("客户端：用户向上滚动后不自动跟随，回到底部才恢复", async () => {
+  const messages = [
+    { id: 0, role: "user", text: "第一条", time: "2026-12-09 10:00:00" },
+    { id: 1, role: "assistant", text: "第二条", time: "2026-12-09 10:00:01" },
+    { id: 2, role: "user", text: "第三条", time: "2026-12-09 10:00:02" },
+  ];
+  const elements = runClient(messages);
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  const conversation = elements.get("conversation");
+  conversation.scrollHeight = 1000;
+  conversation.clientHeight = 300;
+  conversation.scrollTop = 700;
+
+  // 用户向上滚动：离开底部，关闭跟随。
+  conversation.scrollTop = 300;
+  for (const handler of conversation._listeners.scroll ?? []) handler();
+  conversation.scrollHeight = 1200;
+  const hooks = lastSandbox.window.Jardias.hooks.chat;
+  hooks.renderConversation(messages);
+  assert.equal(conversation.scrollTop, 300, "向上滚动后，重渲染不能把视图拉回底部");
+
+  // 用户回到底部：恢复跟随。
+  conversation.scrollTop = conversation.scrollHeight - conversation.clientHeight;
+  for (const handler of conversation._listeners.scroll ?? []) handler();
+  conversation.scrollHeight = 1500;
+  hooks.renderConversation(messages);
+  assert.equal(conversation.scrollTop, 1500, "回到底部后，新内容应再次跟随");
 });
 
 test("客户端：主题切换会写到 documentElement 并持久化", async () => {
@@ -951,9 +986,28 @@ test("客户端：旧历史没有 contextTokens 时退回最后一个工具轮�
   assert.match(elements.get("context-usage").textContent, /500/);
 });
 
+test("客户端：切到空历史的新角色时清空顶栏上下文占用", async () => {
+  const elements = runClient([
+    { id: 0, role: "user", text: "问题", time: "2026-12-09 10:00:00" },
+    {
+      id: 1,
+      role: "assistant",
+      text: "回答",
+      time: "2026-12-09 10:00:01",
+      usage: { inputIcp: 1, reasoningIcp: 0, answerIcp: 1, totalIcp: 2, inputTokens: 500, contextTokens: 500 },
+    },
+  ]);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  const hooks = lastSandbox.window.Jardias.hooks.chat;
+  assert.equal(elements.get("context-usage").hidden, false);
+  hooks.renderConversation([]);
+  assert.equal(elements.get("context-usage").hidden, true);
+  assert.equal(elements.get("context-ring").hidden, true);
+});
+
 test("客户端：审批渲染成行内卡片，同回合多项合并、理由与范围可见", async () => {
-  const index = join(ROOT, "src/server/static/index.html");
-  const chat = join(ROOT, "src/server/static/plugins/chat.js");
+  const index = "E:\\Code\\AIProjects\\Jardias3\\src\\server\\static\\index.html";
+  const chat = "E:\\Code\\AIProjects\\Jardias3\\src\\server\\static\\plugins\\chat.js";
   const elements = runClient(
     [
       { id: 0, role: "user", text: "把附件按钮合并", time: "2026-12-09 10:00:00" },

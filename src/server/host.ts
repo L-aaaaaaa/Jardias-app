@@ -5,6 +5,7 @@
  */
 
 import { dirname, join } from "node:path";
+import { randomUUID } from "node:crypto";
 import type { Clock } from "../common/clock.ts";
 import type { PyramidPolicy } from "../data-shape/config.ts";
 import type { IPU } from "../ipu/ipu.ts";
@@ -41,7 +42,6 @@ import { formatScheduleSystemTrigger, formatScheduleTrigger } from "../shice/tri
 import { writeFileAtomically } from "../common/atomic-write.ts";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createLogger } from "../common/logger.ts";
-import { characterBusyError } from "../shice/scheduler.ts";
 import { createMetrics } from "../common/metrics.ts";
 import type { Metrics, MetricsSnapshot } from "../common/metrics.ts";
 import { createCharacterDirectory, validateCharacterName } from "../character/create.ts";
@@ -221,6 +221,8 @@ export interface CharacterHost {
   resetCharacter(name: string): { ok: boolean; error?: string };
   /** 中断当前回合（用户点"停止"）。 */
   cancelTurn(name: string): boolean;
+  /** 角色当前是否有一个正在执行的回合（包括后台唤醒）。 */
+  isRunning(name: string): boolean;
   lastTurnOf(name: string):
     | { reply: string; reasoning: string; usage: { inputIcp: number; reasoningIcp: number; answerIcp: number; totalIcp: number }; at: string }
     | undefined;
@@ -260,7 +262,7 @@ export interface CharacterHost {
   watchdog(): Promise<WatchdogReport[]>;
   /** 启动补唤醒：把"最后一条是用户消息"的角色补答一轮。 */
   catchUp(): Promise<Array<{ character: string; reply?: string; error?: string }>>;
-  sendToCharacter(input: { from: string; to: string; text: string }): Promise<{ ok: boolean; reply?: string; error?: string }>;
+  sendToCharacter(input: { from: string; to: string; text: string; mode?: "reply" | "loop" }): Promise<{ ok: boolean; reply?: string; ack?: string; error?: string }>;
 }
 
 export function createCharacterHost(options: CharacterHostOptions): CharacterHost {
@@ -576,6 +578,15 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
     lastTurns.delete(name);
   }
 
+  /** 角色名被复用（删除后重建/重置）时，上一任的用量、缓存和收件箱不能带到新角色。 */
+  function clearRoleRuntime(name: string): void {
+    try {
+      rmSync(roleRuntimeDirectoryOf(join(options.rootDirectory, name)), { recursive: true, force: true });
+    } catch {
+      // 清不掉运行时数据时保留最原始状态；至少不阻断角色本体创建。
+    }
+  }
+
   function resetCharacter(name: string): { ok: boolean; error?: string } {
     let safeName: string;
     try {
@@ -622,6 +633,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
         systemPrompt,
         identity: { system_prompt: systemPrompt, birth_time: options.clock.now() },
       });
+      clearRoleRuntime(safeName);
       return { ok: true };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -808,8 +820,78 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
     ?? createDeliverableStore(join(options.rootDirectory, "..", "ui_state", "deliverables.json"));
   const changes = options.changes ?? createChangeTracker(join(options.rootDirectory, "..", "ui_state", "changes.json"));
 
-  /** 角色级串行：同一角色同时只允许一个 turn（并发进入直接拒绝，不排队、不重入）。 */
+  /** 角色级串行：同一角色同时只允许一个 turn；新的唤醒进入角色自己的 FIFO 队列。 */
   const runningCharacters = new Set<string>();
+  const roleQueues = new Map<string, Array<() => Promise<void>>>();
+  const pendingReplies = new Map<string, {
+    from: string;
+    resolve: (text: string) => void;
+    reject: (error: Error) => void;
+    timer: ReturnType<typeof setTimeout>;
+  }>();
+  const PENDING_REPLY_TIMEOUT_MS = 60_000;
+
+  interface RoleInboxEntry {
+    id: string;
+    from: string;
+    to: string;
+    text: string;
+    createdAt: string;
+  }
+
+  function roleInboxPath(name: string): string {
+    return join(roleRuntimeDirectoryOf(join(options.rootDirectory, name)), ROLE_RUNTIME_FILES.inbox);
+  }
+
+  function readRoleInbox(name: string): RoleInboxEntry[] {
+    const path = roleInboxPath(name);
+    if (!existsSync(path)) return [];
+    try {
+      const raw = JSON.parse(readFileSync(path, "utf8"));
+      if (!Array.isArray(raw)) return [];
+      return raw.filter((entry): entry is RoleInboxEntry =>
+        typeof entry === "object" && entry !== null
+        && typeof entry.id === "string"
+        && typeof entry.from === "string"
+        && typeof entry.to === "string"
+        && typeof entry.text === "string"
+        && typeof entry.createdAt === "string");
+    } catch {
+      return [];
+    }
+  }
+
+  function writeRoleInbox(name: string, entries: RoleInboxEntry[]): void {
+    const path = roleInboxPath(name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileAtomically(path, `${JSON.stringify(entries, null, 2)}\n`);
+  }
+
+  function appendRoleInbox(entry: RoleInboxEntry): void {
+    const entries = readRoleInbox(entry.to);
+    if (entries.some((item) => item.id === entry.id)) return;
+    entries.push(entry);
+    writeRoleInbox(entry.to, entries);
+  }
+
+  function removeRoleInboxEntry(name: string, id: string): void {
+    const entries = readRoleInbox(name);
+    const remaining = entries.filter((entry) => entry.id !== id);
+    if (remaining.length !== entries.length) writeRoleInbox(name, remaining);
+  }
+
+  function roleSenderOfMessage(text: string): string | undefined {
+    const match = /^\[来自 (.+?) 的消息\]/.exec(text);
+    return match?.[1];
+  }
+
+  function historyHasDeliveryId(name: string, id: string): boolean {
+    try {
+      return reader.history(name).some((message) => message.deliveryId === id);
+    } catch {
+      return false;
+    }
+  }
   /** 每个角色最近一轮的推理与用量：给插件做"查看上一轮"用。 */
   /** 每个角色在途回合的取消句柄。 */
   const activeTurns = new Map<string, AbortController>();
@@ -820,20 +902,35 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
   async function withCharacterLock<T>(
     name: string,
     work: () => Promise<T>,
-    waitMilliseconds = 0,
+    _waitMilliseconds = 0,
   ): Promise<T> {
-    // 时策触发常常撞上正在跑的回合：等它跑完再唤醒，而不是把这次触发丢掉。
-    const deadline = Date.now() + waitMilliseconds;
-    while (runningCharacters.has(name)) {
-      if (Date.now() >= deadline) throw new Error(`角色 ${name} 正在处理中，稍后再试`);
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    runningCharacters.add(name);
-    try {
-      return await work();
-    } finally {
-      runningCharacters.delete(name);
-    }
+    // 用户消息、角色消息、时策都走这里：忙时排在后面，不丢唤醒，也不重入同一个角色。
+    return new Promise<T>((resolve, reject) => {
+      const run = async () => {
+        runningCharacters.add(name);
+        try {
+          resolve(await work());
+        } catch (error) {
+          reject(error);
+        } finally {
+          runningCharacters.delete(name);
+          const queue = roleQueues.get(name);
+          const next = queue?.shift();
+          if (next) {
+            void next();
+          } else {
+            roleQueues.delete(name);
+          }
+        }
+      };
+      const queue = roleQueues.get(name) ?? [];
+      if (!runningCharacters.has(name) && queue.length === 0) {
+        void run();
+      } else {
+        queue.push(run);
+        roleQueues.set(name, queue);
+      }
+    });
   }
 
   function recordCallEventFor(name: string, turnId: string, call: ToolCallRecord): void {
@@ -961,6 +1058,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
 
   function generateFor(
     name: string,
+    mode?: { noTools?: boolean },
     ): ((frame: import("../experience/context-frame.ts").ContextFrame, onReasoning?: (delta: string) => void, signal?: AbortSignal, onEvent?: (event: import("../weaver/tool-loop.ts").ToolLoopEvent) => void) => Promise<string | { text: string; transcript: ToolRoundTranscript[]; reasoning?: string; usage?: import("../experience/usage-store.ts").TurnUsage; tokens?: import("../ipu/ipu.ts").IPUUsage; contextTokens?: number; cachedContextTokens?: number; serverSearches?: import("../ipu/ipu.ts").IPUServerSearch[] }>) | undefined {
     const tools = toolServiceRef;
     if (!tools) return undefined;
@@ -1021,7 +1119,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
           ipu: runtimeIPU,
           invoker: {
             list: () => {
-              const local = tools.list(name);
+              const local = mode?.noTools === true ? [] : tools.list(name);
               const serverTools = runtimeIPU.serverTools;
               // 服务端 web_search 与本地同名函数只能留一个；否则 Responses 会 400 duplicate tool name。
               return serverTools && serverTools.length > 0
@@ -1039,6 +1137,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
           },
           now: () => options.clock.now(),
           onCall: recordCall,
+          ...(mode?.noTools === true ? { tools: [] } : {}),
           ...(onEvent ? { onEvent } : {}),
           ...(snapshotRequest ? { onRequest: (info) => snapshotRequest(info.round, info.messages, info.tools) } : {}),
           ...(snapshotResponse ? { onResponse: snapshotResponse } : {}),
@@ -1062,13 +1161,14 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
   }
 
   /** 跑一轮（调用方必须已持有角色锁）。 */
-  async function runTurnLocked(name: string): Promise<{ reply: string }> {
+  async function runTurnLocked(name: string, systemAppendix?: string): Promise<{ reply: string }> {
     const experience = experienceOf(name);
     const controller = new AbortController();
     activeTurns.set(name, controller);
     try {
       const result = await experience.runTurn({
         systemPrompt: systemPromptFor(name),
+        ...(systemAppendix ? { systemAppendix } : {}),
         generate: generateFor(name),
         signal: controller.signal,
       });
@@ -1290,14 +1390,84 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
     return results;
   }
 
+  /** 跑一条已经落进历史、但上一轮没有完成的角色消息唤醒。调用方必须持有角色锁。 */
+  async function recoverRoleMessageLocked(name: string, sender: string): Promise<{ reply: string }> {
+    const target = experienceOf(name);
+    const controller = new AbortController();
+    activeTurns.set(name, controller);
+    try {
+      const result = await target.runTurn({
+        systemPrompt: systemPromptFor(name),
+        systemAppendix: `你收到来自 ${sender} 的消息。请先调用 send_to_character 给 ${sender} 回复一条消息，再继续处理自己的任务；不要只在最终文本里回复。`,
+        generate: generateFor(name),
+        signal: controller.signal,
+      });
+      return { reply: result.reply };
+    } finally {
+      activeTurns.delete(name);
+    }
+  }
+
+  /** 跑一条还只在持久收件箱里、尚未进入历史的角色消息。调用方必须持有角色锁。 */
+  async function runRoleMessageTurnLocked(
+    name: string,
+    sender: string,
+    text: string,
+    deliveryId: string,
+  ): Promise<{ reply: string }> {
+    const target = experienceOf(name);
+    const controller = new AbortController();
+    activeTurns.set(name, controller);
+    try {
+      const result = await target.runTurn({
+        systemPrompt: systemPromptFor(name),
+        userText: `[来自 ${sender} 的消息]\n${text}`,
+        systemAppendix: `你收到来自 ${sender} 的消息。请先调用 send_to_character 给 ${sender} 回复一条消息，再继续处理自己的任务；不要只在最终文本里回复。`,
+        generate: generateFor(name),
+        deliveryId,
+        signal: controller.signal,
+      });
+      return { reply: result.reply };
+    } finally {
+      activeTurns.delete(name);
+    }
+  }
+
   async function catchUp(): Promise<Array<{ character: string; reply?: string; error?: string }>> {
     const results: Array<{ character: string; reply?: string; error?: string }> = [];
+
+    // 先恢复持久收件箱。消息 ID 已经进入历史的，不再重复投递；未进入历史的才补跑。
+    for (const character of reader.list()) {
+      for (const entry of readRoleInbox(character.name)) {
+        try {
+          if (historyHasDeliveryId(entry.to, entry.id)) {
+            removeRoleInboxEntry(entry.to, entry.id);
+            continue;
+          }
+          await withCharacterLock(entry.to, async () => {
+            if (haltOf(entry.to).halted) throw new Error(`角色 ${entry.to} 已叫停`);
+            await runRoleMessageTurnLocked(entry.to, entry.from, entry.text, entry.id);
+            removeRoleInboxEntry(entry.to, entry.id);
+          });
+          results.push({ character: entry.to });
+        } catch (error) {
+          results.push({ character: entry.to, error: error instanceof Error ? error.message : String(error) });
+        }
+      }
+    }
+
     for (const character of reader.list()) {
       const history = reader.history(character.name);
       const last = history[history.length - 1];
       if (!last || last.role !== "user") continue;
       try {
-        const outcome = await wake(character.name);
+        const sender = roleSenderOfMessage(last.text);
+        const outcome = sender
+          ? await withCharacterLock(character.name, async () => {
+              if (haltOf(character.name).halted) throw new Error(`角色 ${character.name} 已叫停`);
+              return recoverRoleMessageLocked(character.name, sender);
+            })
+          : await wake(character.name);
         results.push({ character: character.name, reply: outcome.reply });
       } catch (error) {
         results.push({ character: character.name, error: error instanceof Error ? error.message : String(error) });
@@ -1306,7 +1476,61 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
     return results;
   }
 
-  async function sendToCharacter(input: { from: string; to: string; text: string }) {
+  async function sendLoopMessage(input: { from: string; to: string; text: string }): Promise<string> {
+    const existing = pendingReplies.get(input.from);
+    if (existing) {
+      clearTimeout(existing.timer);
+      pendingReplies.delete(input.from);
+      existing.reject(new Error(`发送方 ${input.from} 已有一条等待 ${existing.from} 的回复`));
+    }
+    const deliveryId = randomUUID();
+    appendRoleInbox({
+      id: deliveryId,
+      from: input.from,
+      to: input.to,
+      text: input.text,
+      createdAt: options.clock.now(),
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const pending = new Promise<string>((resolve, reject) => {
+      timer = setTimeout(() => {
+        const current = pendingReplies.get(input.from);
+        if (!current || current.from !== input.to) return;
+        pendingReplies.delete(input.from);
+        current.reject(new Error(`${input.to} 未在 ${PENDING_REPLY_TIMEOUT_MS / 1000} 秒内显式回复`));
+      }, PENDING_REPLY_TIMEOUT_MS);
+      pendingReplies.set(input.from, { from: input.to, resolve, reject, timer: timer! });
+    });
+    void withCharacterLock(input.to, async () => {
+      if (haltOf(input.to).halted) throw new Error(`角色 ${input.to} 已叫停`);
+      await runRoleMessageTurnLocked(input.to, input.from, input.text, deliveryId);
+      removeRoleInboxEntry(input.to, deliveryId);
+      const current = pendingReplies.get(input.from);
+      if (current?.from === input.to) {
+        pendingReplies.delete(input.from);
+        clearTimeout(current.timer);
+        current.reject(new Error(`${input.to} 没有显式回复 ${input.from}`));
+      }
+    }).catch((error: unknown) => {
+      const current = pendingReplies.get(input.from);
+      if (current?.from === input.to) {
+        pendingReplies.delete(input.from);
+        clearTimeout(current.timer);
+        current.reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    });
+    return await pending;
+  }
+
+  async function sendToCharacter(input: { from: string; to: string; text: string; mode?: "reply" | "loop" }) {
+    const pending = pendingReplies.get(input.to);
+    if (pending && pending.from === input.from) {
+      pendingReplies.delete(input.to);
+      clearTimeout(pending.timer);
+      if (waitingOn.get(input.to) === input.from) waitingOn.delete(input.to);
+      pending.resolve(input.text);
+      return { ok: true, ack: `已将消息作为回复投递给 ${input.to}。` };
+    }
     if (conversationDepth >= MAX_CONVERSATION_DEPTH) {
       return { ok: false, error: `角色间往返已达上限 ${MAX_CONVERSATION_DEPTH} 层，停止继续嵌套` };
     }
@@ -1320,20 +1544,29 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
     conversationDepth += 1;
     waitingOn.set(input.from, input.to);
     try {
+      if (input.mode === "loop") {
+        const reply = await sendLoopMessage(input);
+        return { ok: true, reply };
+      }
       // 与参考实现一致：接收方只做一次普通模型回复，不跑完整工具回合。
       // 否则接收方可能反过来 send_to_character 给发送方，两边互相等待。
-      return await withCharacterLock(
+      const reply = await withCharacterLock(
         input.to,
         async () => {
           const target = experienceOf(input.to);
           // 与普通回合同一条路：块 1 的摘要、块 2 的状态、块 3 的 t_sent 都在，不再自拼 system + 历史。
           const ipu = ipuFor(input.to);
+          // 有原生工具能力的模型走 noTools 生成，才能记录真实 token/cache；
+          // 只有 complete 的旧模型保留原路径，避免提示词协议在“禁止工具”的系统提示里误判重试。
+          const generate = typeof ipu.completeWithTools === "function"
+            ? generateFor(input.to, { noTools: true })
+            : undefined;
           const outcome = await target.runTurn({
             systemPrompt: systemPromptFor(input.to),
             userText: `[来自 ${input.from} 的消息]\n${input.text}`,
             // 只影响本轮块 0，不落盘（runTurn 持久化用的是不带 appendix 的系统提示词）。
             systemAppendix: `你现在只需要用自然语言回复 ${input.from}，不要调用任何工具，也不要输出工具调用标记或代码块。`,
-            generate: async (frame) => ipu.complete({ purpose: "chat", messages: frame.messages }),
+            generate: generate ?? (async (frame) => ipu.complete({ purpose: "chat", messages: frame.messages })),
           });
           const reply = outcome.reply;
           if (reply.length === 0) throw new Error(`${input.to} 没有生成文字回复（可能输出了工具调用格式）`);
@@ -1341,6 +1574,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
         },
         60_000,
       );
+      return reply;
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
     } finally {
@@ -1354,8 +1588,6 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
     clock: options.clock,
     onFire: async (event) => {
       const name = event.task.characterName;
-      // 角色正忙：告诉调度器"这次先别触发"，任务保留，下次 tick 会把它算成错过。
-      if (runningCharacters.has(name)) throw characterBusyError();
       const state = haltOf(name);
       if (state.halted) throw new Error(`角色已叫停：${state.reason || "需要人工确认"}`);
       logger.info("schedule.fired", {
@@ -1367,29 +1599,21 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
         missed: event.missed.length,
       });
       const character = experienceOf(name);
-      try {
-        await withCharacterLock(name, async () => {
-          metrics.scheduleFired();
-          // 机器触发单独记一条 system_trigger（进历史、不进文档），正文是动作本身。
-          character.appendMessage({
-            role: "system_trigger",
-            text: formatScheduleSystemTrigger(event),
-            time: options.clock.now(),
-          });
-          character.appendMessage({
-            role: "user",
-            text: formatScheduleTrigger(event),
-            time: options.clock.now(),
-          });
-          await runTurnLocked(name);
-        }, 0);
-      } catch (error) {
-        // 抢锁失败等价于"忙"，同样保留任务。
-        if (/正在处理中/.test(error instanceof Error ? error.message : String(error))) {
-          throw characterBusyError();
-        }
-        throw error;
-      }
+      await withCharacterLock(name, async () => {
+        metrics.scheduleFired();
+        // 机器触发单独记一条 system_trigger（进历史、不进文档），正文是动作本身。
+        character.appendMessage({
+          role: "system_trigger",
+          text: formatScheduleSystemTrigger(event),
+          time: options.clock.now(),
+        });
+        character.appendMessage({
+          role: "user",
+          text: formatScheduleTrigger(event),
+          time: options.clock.now(),
+        });
+        await runTurnLocked(name);
+      });
     },
   });
 
@@ -1831,6 +2055,8 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       // 种子文档只有四块骨架（没有工具段）。新建后立刻按权威数据重渲染一次，
       // 这样界面上一建角色就能看到完整的「常驻」工具排版，而不是等第一轮对话。
       if (created.created) {
+        forgetCharacter(name);
+        clearRoleRuntime(name);
         try {
           experienceOf(name).persistView();
         } catch {
@@ -2053,6 +2279,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       ipu: options.ipu,
       ipuFor,
       pricingFor,
+      ...(options.maxToolCallsPerTurn ? { maxToolCallsPerTurn: options.maxToolCallsPerTurn } : {}),
       runtimeStateTextFor: refreshRuntimeStateText,
       mediaCapabilitiesFor: (name: string) => {
         const profile = resolutionFor(name).profile;
@@ -2123,6 +2350,7 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       controller.abort();
       return true;
     },
+    isRunning: (name) => runningCharacters.has(name),
     forgetCharacter,
     resetCharacter,
     lastTurnOf,
@@ -2174,6 +2402,8 @@ export function createCharacterHost(options: CharacterHostOptions): CharacterHos
       });
       // 同 create_character：新建就把视图渲染完整（含「常驻」工具段）。
       if (created.created) {
+        forgetCharacter(name);
+        clearRoleRuntime(name);
         try {
           experienceOf(name).persistView();
         } catch {

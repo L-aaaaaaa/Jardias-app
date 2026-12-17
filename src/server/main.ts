@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { resolveInsideRoot } from "../tool/workspace.ts";
 import { readPinned, writePinned } from "../character/pinned-store.ts";
 import { migrateRoleRuntimeData } from "../character/migrate-role-runtime.ts";
+import { roleRuntimeDirectoryOf } from "../character/role-paths.ts";
 import { createSystemClock } from "../common/clock.ts";
 import { readCharacterConfig, writeCharacterConfig } from "../character/config-store.ts";
 import type { IPU } from "../ipu/ipu.ts";
@@ -547,6 +548,7 @@ const server = await startViewerServer({
   },
   setRuntime: (name: string, patch: Record<string, unknown>) => host.setRuntime(name, patch as never),
   cancelTurn: host.cancelTurn,
+  runningOf: host.isRunning,
   pinned: () => readPinned(uiStateDirectory),
   setPinned: (name: string, pinned: boolean) => {
     const current = readPinned(uiStateDirectory).filter((item) => item !== name);
@@ -564,6 +566,12 @@ const server = await startViewerServer({
       for (const task of host.scheduler.list(name)) host.scheduler.cancel(task.id);
       host.forgetCharacter(name);
       rmSync(target, { recursive: true, force: true });
+      rmSync(roleRuntimeDirectoryOf(target), { recursive: true, force: true });
+      try {
+        rmSync(preferences.path(name), { force: true });
+      } catch {
+        // 没有角色级偏好文件就跳过。
+      }
     writePinned(uiStateDirectory, readPinned(uiStateDirectory).filter((item) => item !== name));
       return { ok: true };
     } catch (error) {

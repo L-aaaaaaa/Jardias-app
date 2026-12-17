@@ -33,14 +33,17 @@ function createFixture() {
   return { root, host };
 }
 
-test("角色级串行：同一角色并发进入第二个 turn 被拒绝", async () => {
+test("角色级串行：同一角色并发唤醒进入队列，按顺序处理", async () => {
   const fixture = createFixture();
   const first = fixture.host.chat.send({ name: CHARACTER, text: "第一条" });
-  const second = await fixture.host.chat.send({ name: CHARACTER, text: "第二条" });
-  assert.equal(second.ok, false);
-  assert.match(second.error ?? "", /正在处理中/);
-  const firstResult = await first;
+  const second = fixture.host.chat.send({ name: CHARACTER, text: "第二条" });
+  const [firstResult, secondResult] = await Promise.all([first, second]);
   assert.equal(firstResult.ok, true);
+  assert.equal(secondResult.ok, true);
+  const userTexts = fixture.host.reader.history(CHARACTER)
+    .filter((message) => message.role === "user")
+    .map((message) => message.text);
+  assert.deepEqual(userTexts.slice(-2), ["第一条", "第二条"]);
 });
 
 test("角色级串行：前一个 turn 结束后可以再次进入", async () => {

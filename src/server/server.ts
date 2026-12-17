@@ -173,6 +173,7 @@ export interface ServerOptions {
   setRuntime?: (name: string, patch: Record<string, unknown>) => unknown;
   /** 中断指定角色的在途回合；返回是否真的中断了一个在途回合。 */
   cancelTurn?: (name: string) => boolean;
+  runningOf?: (name: string) => boolean;
   /** 时策任务列表。 */
   scheduleList?: () => Array<{ id: string; characterName: string; label: string; timestamps: string[]; firedIndices: number[] }>;
   /** 取消一个时策任务。 */
@@ -806,7 +807,10 @@ export function createViewerServer(options: ServerOptions): Server {
       if (request.method === "GET") {
         if (!options.runtimeOf) return sendJson(response, 503, { error: "运行时接口未启用" });
         try {
-          return sendJson(response, 200, { runtime: options.runtimeOf(name) });
+          return sendJson(response, 200, {
+            runtime: options.runtimeOf(name),
+            running: options.runningOf?.(name) === true,
+          });
         } catch (error) {
           return sendJson(response, 404, { error: error instanceof Error ? error.message : String(error) });
         }

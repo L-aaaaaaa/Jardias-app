@@ -18,6 +18,7 @@ export interface AppendRequest {
   source?: string;
   hidden?: boolean;
   hop?: number;
+  deliveryId?: string;
   toolCalls?: HistoryToolCall[];
   toolCallId?: string;
   toolName?: string;
@@ -43,6 +44,7 @@ interface StoredMessage {
   source?: string;
   hidden?: boolean;
   hop?: number;
+  delivery_id?: string;
   tool_calls?: Array<{ id?: string; function?: { name?: string; arguments?: string } }>;
   tool_call_id?: string;
   reasoning?: string;
@@ -61,6 +63,7 @@ function fromStored(stored: StoredMessage, index: number): HistoryMessage {
     time: stored.time,
   };
   if (stored.hop !== undefined) message.hop = stored.hop;
+  if (typeof stored.delivery_id === "string" && stored.delivery_id.length > 0) message.deliveryId = stored.delivery_id;
   if (stored.hidden === true) message.hidden = true;
   if (typeof stored.source === "string" && stored.source.length > 0) message.source = stored.source;
   if (Array.isArray(stored.tool_calls) && stored.tool_calls.length > 0) {
@@ -88,6 +91,7 @@ function toStored(message: HistoryMessage): Record<string, unknown> {
     time: message.time,
   };
   if (message.hop !== undefined) stored.hop = message.hop;
+  if (message.deliveryId !== undefined) stored.delivery_id = message.deliveryId;
   if (message.source !== undefined) stored.source = message.source;
   if (message.hidden === true) stored.hidden = true;
   if (message.toolCalls && message.toolCalls.length > 0) {
@@ -142,6 +146,7 @@ export function createHistoryStore(filePath: string): HistoryStore {
         time: request.time,
       };
       if (request.hop !== undefined) message.hop = request.hop;
+      if (request.deliveryId !== undefined) message.deliveryId = request.deliveryId;
       if (request.source !== undefined) message.source = request.source;
       if (request.hidden === true) message.hidden = true;
       if (request.toolCalls !== undefined) message.toolCalls = request.toolCalls;

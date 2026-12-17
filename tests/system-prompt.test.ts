@@ -14,7 +14,7 @@ function build(overrides: Partial<Parameters<typeof buildSystemPrompt>[0]> = {})
     runtime: { provider: "deepseek", ipu: "v4-pro", model: "deepseek-v4-pro", temperature: 1, topP: 0.95, maxIcp: 8192 },
     catalog: [{ provider: "deepseek", ipus: [{ name: "v4-pro", model: "deepseek-v4-pro", caps: ["text", "tools"] }] }],
     tools: ["read_file", "write_file", "shice_schedule_add"],
-    workspaceDirectory: "C:/workspace",
+    workspaceDirectory: "E:/workspace",
     platform: "win32",
     ...overrides,
   });
@@ -41,7 +41,8 @@ test("块 0：只保留角色协作特色描述，动态角色列表交给块 3"
   assert.match(prompt, /### 角色协作/);
   assert.match(prompt, /可用角色列表与各自模型见块 3/);
   assert.doesNotMatch(prompt, /可用角色:\n/);
-  assert.match(prompt, /收到「\[来自 X 的消息\]」时：直接正常回复即可/);
+  assert.match(prompt, /发消息前先判断你要的是“对方回答”还是“对方行动”/);
+  assert.match(prompt, /附注要求你先调用 send_to_character 回复 X 时/);
 });
 
 test("块 0：易变运行参数不再进入系统提示词，改由块 3 提供", () => {

@@ -128,8 +128,9 @@ function engineBlock(input: SystemPromptInput): string {
 
   const collaboration = [
     "### 角色协作",
-    "佳递叶思以角色为单位协作：每个角色有独立身份、记忆和上下文。需要其他角色参与时，用 send_to_character 发消息；对方会用自己的记忆回复。",
-    "可用角色列表与各自模型见块 3「状态 / 角色」；收到「[来自 X 的消息]」时：直接正常回复即可，系统会把回复带回给 X，不要再用 send_to_character 回复对方。",
+    "佳递叶思以角色为单位协作：每个角色有独立身份、记忆和上下文。需要其他角色参与时，用 send_to_character 发消息；对方会用自己的记忆处理。",
+    "发消息前先判断你要的是“对方回答”还是“对方行动”，并显式选择 mode：reply=对方只用自然语言回答一次，不调用工具、不进入独立循环；loop=对方先回复你一次，再继续自己的独立工具循环。需要对方做事时用 loop；只要答案、确认或纯文本互动（如发言、投票、表态）时用 reply。loop 下你只拿到第一次回复，不等它后续循环完成。",
+    "可用角色列表与各自模型见块 3「状态 / 角色」；收到「[来自 X 的消息]」时，按本轮系统附注处理：附注要求你先调用 send_to_character 回复 X 时，先调用它；否则直接正常回复即可，系统会把这次回复带回给 X。",
   ].join("\n");
 
   return ["## 引擎", "", [current, switchable, SHICE_INTRODUCTION, LANGUAGE_HINT, collaboration].join("\n\n")].join("\n");
