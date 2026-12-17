@@ -4,6 +4,17 @@ Thanks for helping make Jardias better. This repository is the public core of
 the project; please keep private conversation data, character data, provider
 credentials and personal notes out of commits, issues and screenshots.
 
+## Contributor License Agreement (CLA)
+
+Before your first merged pull request, you need to sign a Contributor License Agreement:
+
+- **Individual contributors**: Apache Individual CLA (ICLA) — [guide](CLA/INDIVIDUAL.md), [PDF](CLA/icla.pdf)
+- **Corporate contributors**: Apache Corporate CLA (CCLA) — [guide](CLA/CORPORATE.md), [PDF](CLA/ccla.pdf)
+
+Download the appropriate PDF, complete and sign it, then email it to the project author (contact in [AUTHORS.md](AUTHORS.md)). After confirmation you can submit PRs. Pull requests without a signed CLA cannot be merged. The CLA lets the project distribute your contribution under the Apache-2.0 license and keeps the project's licensing consistent for all users.
+
+Repository code and documentation are licensed under the [Apache License 2.0](LICENSE). Theoretical papers and preprints are licensed under [CC BY-NC-SA 4.0](LICENSE-PAPERS.md). See also [NOTICE](NOTICE) and [TRADEMARK.md](TRADEMARK.md).
+
 ## Setup
 
 ```bash

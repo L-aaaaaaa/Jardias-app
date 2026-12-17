@@ -2,7 +2,7 @@
   "name": "@local/jardias-usage",
   "version": "0.1.0",
   "private": true,
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "description": "按每次模型调用展示上下文 / 缓存 / 思考 / 回答的用量柱状折线图。",
   "exports": {

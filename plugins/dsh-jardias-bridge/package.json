@@ -2,7 +2,7 @@
   "name": "@local/dsh-jardias-bridge",
   "version": "0.1.0",
   "private": true,
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "description": "DSH ↔ 佳递叶思 本地唤醒桥：只监听 loopback，用共享密钥认证，不依赖 DSH Web token。",
   "exports": {

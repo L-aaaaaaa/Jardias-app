@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Relicense code and repository documentation under the Apache License 2.0;
+  theoretical papers and preprints are licensed under CC BY-NC-SA 4.0. Add NOTICE,
+  TRADEMARK.md, AUTHORS.md and the CLA process.
 - Separate portable role data from host runtime state: host files now live under
   `runtime/<character root name>/<role>/`, with automatic migration of legacy
   role-local files.

@@ -13,8 +13,9 @@ and a time axis.
 - **Turn** — one unit of work on a role. A turn may contain several model calls
   and tool rounds. Turns are journaled so an interrupted run can be recovered.
 - **Experience document** — the single context entry point passed to the model.
-  It is intentionally small: permanent tools plus a fixed set of message
-  blocks.
+  It is intentionally small: permanent tools plus the message blocks for the
+  current request. Blocks are defined by lifecycle and ordered from
+  slow-changing to fast-changing; the list below is the current implementation.
 - **Summary pyramid** — hierarchical summaries of older history. L1 summaries
   are distilled from source messages; higher levels summarize lower levels.
   Entries can be expanded, recalled, rolled back or archived through tools.
@@ -31,6 +32,10 @@ annotated while the model sees one bounded document:
 Permanent tools are rendered before the blocks. The exact formatter lives in
 `src/experience/`; when tool output, history, or summaries change, the document
 is rebuilt rather than appended ad hoc.
+
+The number of blocks and their layout can evolve. The invariant is their
+lifecycle order: stable blocks first, volatile blocks last, so each block can
+have its own policy and the stable prefix can be reused.
 
 ## Runtime
 
@@ -66,7 +71,8 @@ The default state lives next to the process working directory:
 
 | path | contents |
 |---|---|
-| `character_data/<role>/` | identity, experience document, history, summaries, usage |
+| `character_data/<role>/` | identity, experience document, history, summaries |
+| `runtime/<role-root>/<role>/` | host-side state, usage, call records, caches and context snapshots |
 | `workspace/` | files the role's tools may read or write |
 | `library/` | user-supplied reference attachments, content-addressed |
 | `ui_state/` | preferences, approvals, jobs, credentials/connection state, local tokens |

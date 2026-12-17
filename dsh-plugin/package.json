@@ -2,7 +2,7 @@
   "name": "@local/jardias3",
   "version": "0.1.0",
   "private": true,
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "engines": { "dsh": "^0.2.3-alpha.3" },
   "description": "把佳递叶思的角色（持久上下文 + 经验文档 + 摘要金字塔）以宿主插件形式暴露：列角色、对话、归档、回忆。当前宿主为 DSH。",
@@ -27,4 +27,3 @@
     }
   }
 }
-

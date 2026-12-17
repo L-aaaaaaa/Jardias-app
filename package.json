@@ -1,7 +1,7 @@
 {
-  "name": "jardias3",
+  "name": "jardias-app",
   "version": "0.1.0",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "description": "佳递叶思 · 角色持久化 + 经验文档 + 摘要金字塔",
   "engines": {

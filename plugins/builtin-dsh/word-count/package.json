@@ -2,7 +2,7 @@
   "name": "@local/word-count",
   "version": "1.0.0",
   "private": true,
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "description": "在输入框下方显示当前对话的字符数。旧单文件插件的 DSH bundle 迁移样例。",
   "exports": {

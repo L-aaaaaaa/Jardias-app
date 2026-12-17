@@ -1,8 +1,10 @@
 # Third-party notices
 
-Jardias is licensed under the MIT License (see [`LICENSE`](LICENSE)). It uses
-and/or redistributes the following third-party software. The full texts for the
-direct dependencies are in [`LICENSES/`](LICENSES/).
+Jardias is licensed under the Apache License 2.0 (see [`LICENSE`](LICENSE)); its
+theoretical papers and preprints are licensed under CC BY-NC-SA 4.0 (see
+[`LICENSE-PAPERS.md`](LICENSE-PAPERS.md)). It uses and/or redistributes the
+following third-party software. The full texts for the direct dependencies are
+in [`LICENSES/`](LICENSES/).
 
 ## Bundled or vendored
 
