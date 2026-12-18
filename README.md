@@ -2,6 +2,8 @@
 
 # Jardias · 佳递叶思
 
+Published and synchronized on three platforms: [GitHub](https://github.com/L-aaaaaaa/Jardias-app) · [Gitee](https://gitee.com/lache00/Jardias-app) · [AtomGit](https://atomgit.com/lache00/Jardias-app).
+
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)
 ![Node](https://img.shields.io/badge/node-%3E%3D24-339933)
 
